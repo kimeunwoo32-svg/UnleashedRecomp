@@ -1,0 +1,50 @@
+# Experimental Browser Port Status
+
+This document tracks a private browser-port experiment on the `web-port-experiment` branch.
+It is not an upstream contribution.
+
+## Current status
+
+- [x] Create an isolated `web-port-experiment` branch.
+- [x] Inspect the repository's top-level CMake configuration and build guide.
+- [ ] Establish an Emscripten toolchain build.
+- [ ] Replace platform-specific startup, filesystem, input, audio, and windowing code.
+- [ ] Implement a browser graphics backend.
+- [ ] Validate a minimal boot path using legally obtained game data supplied by the user.
+- [ ] Profile performance and streaming behavior in a browser.
+
+No playable WebAssembly build exists yet.
+
+## Why this is not a one-switch WebAssembly build
+
+The current top-level `CMakeLists.txt` requires `VCPKG_ROOT`, sets C++20, and adds the existing third-party, tools, game-library, and application subprojects. The documented build guide describes native Windows, Linux, and macOS builds; it does not document an Emscripten target.
+
+A browser build will need explicit replacements or browser-compatible implementations for native platform services. In particular, a graphics backend compatible with WebGPU (or WebGL 2, if the renderer can support it) must be designed rather than assuming the native Vulkan, Direct3D, or Metal paths will run in a browser.
+
+Browser execution also changes important runtime assumptions:
+
+- Browser pages cannot use native desktop file dialogs or unrestricted local filesystem access.
+- User-provided game files need an explicit browser-compatible import and persistent-storage strategy.
+- Input must be mapped through browser keyboard and Gamepad APIs.
+- Audio must follow browser audio-context activation rules.
+- Long-running work and asset streaming must not block the browser's main thread.
+- WebAssembly memory limits, startup time, and GPU resource limits need to be measured on real target devices.
+
+## Required game data
+
+The upstream build guide identifies `default.xex`, `default.xexp`, and `shader.ar` as required inputs under `UnleashedRecompLib/private/`. These are not included in this repository. A test build must use files obtained from the user's own legally acquired game copy; this experiment will not add or distribute game assets.
+
+## Proposed implementation sequence
+
+1. **Build-system discovery:** identify every native-only dependency and all platform-specific source selection points.
+2. **Browser shell:** create an Emscripten entry point, HTML shell, and browser lifecycle handling without changing the native targets.
+3. **Platform abstraction:** isolate window creation, input, audio, file access, timing, and threading behind interfaces.
+4. **Graphics feasibility:** prototype a small renderer path and verify required shader features before attempting the full game renderer.
+5. **Asset pipeline:** load user-imported game data asynchronously and persist it with browser storage where appropriate.
+6. **Incremental bring-up:** boot the application, load a minimal scene, then test streaming and gameplay.
+
+Each stage should be independently buildable and tested. Do not label the project a working web port until a real browser build boots and renders the game.
+
+## Upstream project policy
+
+The upstream README states that the project team does not use generative AI in development and will blanket-ban pull requests developed using AI. This branch is therefore for the repository owner's private experiment only; this work should not be submitted as an upstream pull request.
