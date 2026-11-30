@@ -7,7 +7,7 @@ It is not an upstream contribution.
 
 - [x] Create an isolated `web-port-experiment` branch.
 - [x] Inspect the repository's top-level CMake configuration and build guide.
-- [ ] Establish an Emscripten toolchain build.
+- [x] Add an isolated Emscripten smoke-test target (build not yet verified in this environment).
 - [ ] Replace platform-specific startup, filesystem, input, audio, and windowing code.
 - [ ] Implement a browser graphics backend.
 - [ ] Validate a minimal boot path using legally obtained game data supplied by the user.
