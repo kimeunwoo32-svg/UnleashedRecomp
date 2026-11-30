@@ -18,4 +18,5 @@ target_link_options(unleashed_web_smoke PRIVATE
     "-sENVIRONMENT=web"
     "-sEXIT_RUNTIME=0"
     "-sASSERTIONS=1"
+    "-sSHELL_FILE=${CMAKE_CURRENT_SOURCE_DIR}/shell.html"
 )
