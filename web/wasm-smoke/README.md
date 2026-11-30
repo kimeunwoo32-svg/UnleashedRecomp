@@ -1,12 +1,17 @@
-# Emscripten smoke test
+# Emscripten browser platform smoke test
 
-This is a deliberately isolated build target. It does not modify or compile the native
-UnleashedRecomp targets, and it is not the game.
+This is an isolated technical spike. It does not compile the native UnleashedRecomp
+targets and is not a playable game build.
+
+## What it checks
+
+- A small C++20 program compiled to WebAssembly and running an Emscripten main loop.
+- A user-triggered WebGPU test that compiles a WGSL shader and draws a triangle.
+- Browser keyboard and Gamepad API event detection.
 
 ## Prerequisites
 
-Install the Emscripten SDK and activate it in the current shell so `emcmake` and
-`emmake` are available.
+Install and activate the Emscripten SDK so `emcmake` and `emmake` are available.
 
 ## Configure and build
 
@@ -15,24 +20,22 @@ From the repository root:
 ```sh
 emcmake cmake -S web/wasm-smoke -B build/web-smoke
 cmake --build build/web-smoke
-```
-
-The output is `build/web-smoke/index.html` plus generated JavaScript and WebAssembly.
-Serve the repository root over HTTP (rather than opening the file directly):
-
-```sh
 python3 -m http.server 8000
 ```
 
-Visit `http://localhost:8000/build/web-smoke/index.html`.
+Open `http://localhost:8000/build/web-smoke/index.html`.
+
+WebGPU requires a supported browser, GPU, and secure context (localhost is treated
+as secure by modern browsers). The WebGPU triangle test is independent of the
+WebAssembly frame counter.
 
 ## Automated build
 
-The `.github/workflows/web-smoke.yml` workflow configures and compiles this target
-with Emscripten on GitHub Actions, then uploads the generated browser test as an
-artifact. The first run must complete successfully before the build is considered
-verified.
+The `.github/workflows/web-smoke.yml` workflow builds this target with Emscripten
+and uploads the output as an artifact. A successful CI build proves compilation,
+not that WebGPU is available on every browser/device.
 
-A successful test displays a frame counter. This validates only the Emscripten
-compile/startup/main-loop path. It does not port the game's renderer, audio,
-input, asset streaming, or platform services.
+## Not implemented
+
+This does not port the game's renderer, audio engine, asset streaming, save system,
+or native platform services. No game assets or executable are included.
