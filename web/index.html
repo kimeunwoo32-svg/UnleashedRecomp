@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10131b">
+  <title>Unleashed Recompiled — Browser Port Experiment</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <p class="eyebrow">PRIVATE EXPERIMENT · WEBASSEMBLY / WEBGPU</p>
+      <h1>Unleashed Recompiled</h1>
+      <p class="subtitle">Browser port development shell</p>
+    </header>
+
+    <section class="screen" aria-live="polite">
+      <div class="orb" aria-hidden="true"></div>
+      <p class="screen-label">BROWSER RUNTIME CHECK</p>
+      <h2 id="runtime-title">Checking browser capabilities…</h2>
+      <p id="runtime-message">This page is a development shell, not the game itself.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Runtime capabilities</h2>
+      <ul id="capabilities" class="capabilities">
+        <li>Checking WebGPU…</li>
+        <li>Checking Gamepad API…</li>
+        <li>Checking Web Audio…</li>
+        <li>Checking browser storage…</li>
+      </ul>
+    </section>
+
+    <section class="panel">
+      <h2>Local game data</h2>
+      <p>When the port's loader is implemented, select files dumped from your own legally acquired game copy. This prototype does not upload or process selected files.</p>
+      <label class="file-picker">
+        <span>Select game data files</span>
+        <input id="game-files" type="file" multiple accept=".xex,.xexp,.ar">
+      </label>
+      <p id="file-status" class="muted">No files selected.</p>
+    </section>
+
+    <footer>
+      <span>Experimental browser shell</span>
+      <span id="input-status">Keyboard: waiting · Gamepad: waiting</span>
+    </footer>
+  </main>
+  <script type="module" src="./port.js"></script>
+</body>
+</html>
