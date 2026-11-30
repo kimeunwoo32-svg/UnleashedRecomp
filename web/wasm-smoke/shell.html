@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10131b">
+  <title>Unleashed Recompiled — WASM smoke test</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #0b0e14; color: #f4f6fb; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; }
+    main { width: min(720px, calc(100% - 40px)); padding: 28px; border: 1px solid #2a3a58; border-radius: 18px; background: #121a29; }
+    h1 { margin-top: 0; } #wasm-status { color: #9fc5ff; font-family: ui-monospace, monospace; }
+    .note { color: #aeb9ca; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <main>
+    <p>WEBASSEMBLY · ISOLATED BUILD TEST</p>
+    <h1>Browser runtime smoke test</h1>
+    <p id="wasm-status" role="status" aria-live="polite">Loading WebAssembly module…</p>
+    <p class="note">This confirms only that a small C++ WebAssembly module starts and runs a browser main loop. It is not Sonic Unleashed.</p>
+  </main>
+  {{{ SCRIPT }}}
+</body>
+</html>
