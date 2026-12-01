@@ -36,6 +36,10 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
 +        plume_webgpu.h
 +        plume_webgpu_device.cpp
 +        plume_webgpu_device.h
++        plume_command_queue.cpp
++        plume_command_queue.h
++        plume_swapchain.cpp
++        plume_swapchain.h
 +        plume_buffer.cpp
 +        plume_buffer.h
 +        plume_format_mapping.cpp
