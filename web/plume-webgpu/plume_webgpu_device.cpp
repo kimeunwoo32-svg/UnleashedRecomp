@@ -24,10 +24,8 @@ private:
 Device::Device(WGPUDevice device, WGPUQueue queue)
     : device_(device), queue_(queue) {
     description_.name = "WebGPU (browser)";
-    description_.type = plume::RenderDeviceType::VIRTUAL;
-    // Do not advertise shader, ray tracing, or advanced synchronization
-    // capabilities until the corresponding plume interfaces are implemented.
-    capabilities_.uma = true;
+    // Keep capability flags conservative until each one is measured and
+    // mapped to a concrete WebGPU feature/limit.
 }
 
 std::unique_ptr<plume::RenderDescriptorSet> Device::createDescriptorSet(const plume::RenderDescriptorSetDesc&) { return nullptr; }
