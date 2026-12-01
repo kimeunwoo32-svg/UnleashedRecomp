@@ -15,8 +15,6 @@ bool mapVertexFormat(plume::RenderFormat format, WGPUVertexFormat& result) {
         result = WGPUVertexFormat_Float32x3; return true;
     case plume::RenderFormat::R32G32B32A32_FLOAT:
         result = WGPUVertexFormat_Float32x4; return true;
-    case plume::RenderFormat::R8G8B8A8_UNORM:
-        result = WGPUVertexFormat_Unorm8x4; return true;
     default:
         return false;
     }
@@ -88,19 +86,6 @@ std::unique_ptr<plume::RenderPipeline> createGraphicsPipeline(
     default: return nullptr;
     }
 
-    std::vector<WGPUVertexAttribute> attributes;
-    attributes.reserve(desc.inputElementsCount);
-    for (uint32_t i = 0; i < desc.inputElementsCount; ++i) {
-        const auto& input = desc.inputElements[i];
-        WGPUVertexFormat format{};
-        if (!mapVertexFormat(input.format, format)) return nullptr;
-        WGPUVertexAttribute attribute{};
-        attribute.format = format;
-        attribute.offset = input.alignedByteOffset;
-        attribute.shaderLocation = input.location;
-        attributes.push_back(attribute);
-    }
-
     std::vector<WGPUVertexBufferLayout> buffers;
     buffers.reserve(desc.inputSlotsCount);
     for (uint32_t i = 0; i < desc.inputSlotsCount; ++i) {
@@ -110,12 +95,6 @@ std::unique_ptr<plume::RenderPipeline> createGraphicsPipeline(
         WGPUVertexBufferLayout layout{};
         layout.arrayStride = slot.stride;
         layout.stepMode = WGPUVertexStepMode_Vertex;
-        for (const auto& input : desc.inputElements) {
-            if (input.slotIndex == slot.index) {
-                // The attribute list is compacted by slot below.
-                break;
-            }
-        }
         buffers.push_back(layout);
     }
 
