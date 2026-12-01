@@ -3,16 +3,17 @@ Subject: [PATCH 2/2] plume: isolate browser backend from native renderers
 
 Pinned base: renderbag/plume 11926860e878e68626ea99ec88562ce2b8badc4f
 
-This patch selects the browser-only source set. Copy the companion source
-files from web/plume-webgpu/ into the pinned plume source directory before
-applying it. The current backend is intentionally incomplete: buffer creation
-is implemented, while command recording, pipelines, and swapchain integration
-remain unsupported.
+Copy the companion source files from web/plume-webgpu/ into the pinned plume
+source directory before applying this patch. The first backend slice supports
+buffer creation only; queue recording, pipelines, and the swapchain remain
+unimplemented.
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -4,7 +4,9 @@ project(plume)
+@@ -3,7 +3,9 @@
+ set(CMAKE_CXX_VISIBILITY_PRESET hidden)
+ project(plume)
  
 -if(APPLE)
 +if(EMSCRIPTEN)
@@ -20,7 +21,10 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
 +elseif(APPLE)
      enable_language(OBJC OBJCXX)
  endif()
-@@ -39,10 +41,21 @@ message(STATUS "Plume - Building examples: ${PLUME_BUILD_EXAMPLES}")
+ 
+@@ -44,13 +46,28 @@
+ message(STATUS "Plume - Building examples: ${PLUME_BUILD_EXAMPLES}")
+ 
  # Basic source files that are always included
 -set(PLUME_SOURCES
 -    plume_vulkan.cpp
@@ -50,14 +54,15 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
 +    # The WebGPU implementation is supplied by the browser.
 +elseif(APPLE)
      list(APPEND PLUME_SOURCES
-@@ -65,6 +78,11 @@ endif()
+         plume_metal.cpp
+@@ -67,6 +84,11 @@
+ 
  # Create target
  add_library(plume STATIC ${PLUME_SOURCES})
- 
++
 +if(EMSCRIPTEN)
 +    target_compile_options(plume PUBLIC "-sUSE_WEBGPU=1")
 +    target_link_options(plume PUBLIC "-sUSE_WEBGPU=1")
 +endif()
-+
+ 
  # Include directories
- target_include_directories(plume PUBLIC
