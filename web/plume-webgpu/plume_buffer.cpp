@@ -84,8 +84,14 @@ std::unique_ptr<Buffer> Buffer::create(
         return nullptr;
     }
 
-    return std::unique_ptr<Buffer>(
-        new Buffer(device, queue, desc, buffer));
+    try {
+        return std::unique_ptr<Buffer>(
+            new Buffer(device, queue, desc, buffer));
+    } catch (...) {
+        wgpuBufferDestroy(buffer);
+        wgpuBufferRelease(buffer);
+        return nullptr;
+    }
 }
 
 Buffer::Buffer(WGPUDevice device, WGPUQueue queue,
@@ -145,9 +151,10 @@ Buffer::createBufferFormattedView(plume::RenderFormat) {
     return nullptr;
 }
 
-void Buffer::setName(const std::string&) {
-    // The pinned Emscripten WebGPU C API path does not expose a portable
-    // post-creation buffer-label setter in this prototype.
+void Buffer::setName(const std::string& name) {
+    if (buffer_) {
+        wgpuBufferSetLabel(buffer_, name.c_str());
+    }
 }
 
 uint64_t Buffer::getDeviceAddress() const {
