@@ -2,6 +2,8 @@
 #include "plume_command_queue.h"
 #include "plume_swapchain.h"
 
+#include <utility>
+
 namespace plume_webgpu {
 namespace {
 
