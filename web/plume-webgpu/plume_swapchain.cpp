@@ -52,6 +52,39 @@ void SurfaceTexture::setName(const std::string&) {
     // Surface textures are owned by the browser surface and are transient.
 }
 
+WGPUTextureView SurfaceTexture::createRenderAttachmentView() const {
+    return texture_ ? wgpuTextureCreateView(texture_, nullptr) : nullptr;
+}
+
+Framebuffer::Framebuffer(const SurfaceTexture& texture)
+    : colorView_(texture.createRenderAttachmentView()),
+      width_(texture.width()), height_(texture.height()) {}
+
+Framebuffer::~Framebuffer() {
+    if (colorView_) {
+        wgpuTextureViewRelease(colorView_);
+        colorView_ = nullptr;
+    }
+}
+
+std::unique_ptr<plume::RenderFramebuffer> createFramebuffer(
+    const plume::RenderFramebufferDesc& desc) {
+    if (!desc.colorAttachments || desc.colorAttachmentsCount != 1 ||
+        desc.colorAttachmentViews || desc.depthAttachment ||
+        desc.depthAttachmentView || desc.depthAttachmentReadOnly) {
+        return nullptr;
+    }
+    const auto* surfaceTexture =
+        dynamic_cast<const SurfaceTexture*>(desc.colorAttachments[0]);
+    if (!surfaceTexture || surfaceTexture->width() == 0 ||
+        surfaceTexture->height() == 0) {
+        return nullptr;
+    }
+    auto framebuffer = std::make_unique<Framebuffer>(*surfaceTexture);
+    if (!framebuffer->isValid()) return nullptr;
+    return framebuffer;
+}
+
 SwapChain::SwapChain(WGPUInstance instance, WGPUDevice device,
                      plume::RenderWindow window, plume::RenderFormat format)
     : instance_(instance), device_(device), window_(std::move(window)), plumeFormat_(format) {
@@ -182,7 +215,7 @@ bool SwapChain::acquireTexture(plume::RenderCommandSemaphore* signalSemaphore,
         return false;
     }
 
-    acquired_ = std::make_unique<SurfaceTexture>(current.texture, plumeFormat_);
+    acquired_ = std::make_unique<SurfaceTexture>(current.texture, plumeFormat_, width_, height_);
     *textureIndex = 0;
     return true;
 }
