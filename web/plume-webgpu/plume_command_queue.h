@@ -78,7 +78,7 @@ private:
 
 class CommandQueue final : public plume::RenderCommandQueue {
 public:
-    CommandQueue(WGPUDevice device, WGPUQueue queue) : device_(device), queue_(queue) {}
+    CommandQueue(WGPUInstance instance, WGPUDevice device, WGPUQueue queue) : instance_(instance), device_(device), queue_(queue) {}
 
     std::unique_ptr<plume::RenderCommandList> createCommandList() override;
     std::unique_ptr<plume::RenderSwapChain> createSwapChain(
@@ -90,8 +90,9 @@ public:
     void waitForCommandFence(plume::RenderCommandFence*) override;
 
 private:
-    WGPUDevice device_ = nullptr; // Borrowed.
-    WGPUQueue queue_ = nullptr;   // Borrowed.
+    WGPUInstance instance_ = nullptr; // Borrowed.
+    WGPUDevice device_ = nullptr;     // Borrowed.
+    WGPUQueue queue_ = nullptr;       // Borrowed.
 };
 
 } // namespace plume_webgpu
