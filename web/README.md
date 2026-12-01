@@ -30,8 +30,8 @@ Build a minimal Emscripten target and connect browser lifecycle, input, audio, a
 
 ## Open it on a Chromebook without a terminal
 
-A GitHub Pages workflow is provided at
-`.github/workflows/deploy-web-pages.yml`. To publish this browser shell:
+A GitHub Pages workflow is already provided at
+`.github/workflows/deploy-browser-shell.yml`. To publish this browser shell:
 
 1. Open the repository's **Settings → Pages** page.
 2. Under **Build and deployment → Source**, choose **GitHub Actions**.
