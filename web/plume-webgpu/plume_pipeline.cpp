@@ -15,6 +15,12 @@ bool mapVertexFormat(plume::RenderFormat format, WGPUVertexFormat& result) {
         result = WGPUVertexFormat_Float32x3; return true;
     case plume::RenderFormat::R32G32B32A32_FLOAT:
         result = WGPUVertexFormat_Float32x4; return true;
+    case plume::RenderFormat::R8G8B8A8_UNORM:
+        result = WGPUVertexFormat_Unorm8x4; return true;
+    case plume::RenderFormat::R16G16_FLOAT:
+        result = WGPUVertexFormat_Float16x2; return true;
+    case plume::RenderFormat::R16G16B16A16_FLOAT:
+        result = WGPUVertexFormat_Float16x4; return true;
     default:
         return false;
     }
@@ -27,6 +33,43 @@ bool mapTopology(plume::RenderPrimitiveTopology source, WGPUPrimitiveTopology& r
     case plume::RenderPrimitiveTopology::TRIANGLE_LIST: result = WGPUPrimitiveTopology_TriangleList; return true;
     default: return false;
     }
+}
+
+bool mapBlendFactor(plume::RenderBlend source, WGPUBlendFactor& result) {
+    switch (source) {
+    case plume::RenderBlend::ZERO: result = WGPUBlendFactor_Zero; return true;
+    case plume::RenderBlend::ONE: result = WGPUBlendFactor_One; return true;
+    case plume::RenderBlend::SRC_COLOR: result = WGPUBlendFactor_Src; return true;
+    case plume::RenderBlend::INV_SRC_COLOR: result = WGPUBlendFactor_OneMinusSrc; return true;
+    case plume::RenderBlend::SRC_ALPHA: result = WGPUBlendFactor_SrcAlpha; return true;
+    case plume::RenderBlend::INV_SRC_ALPHA: result = WGPUBlendFactor_OneMinusSrcAlpha; return true;
+    case plume::RenderBlend::DEST_COLOR: result = WGPUBlendFactor_Dst; return true;
+    case plume::RenderBlend::INV_DEST_COLOR: result = WGPUBlendFactor_OneMinusDst; return true;
+    case plume::RenderBlend::DEST_ALPHA: result = WGPUBlendFactor_DstAlpha; return true;
+    case plume::RenderBlend::INV_DEST_ALPHA: result = WGPUBlendFactor_OneMinusDstAlpha; return true;
+    case plume::RenderBlend::SRC_ALPHA_SAT: result = WGPUBlendFactor_SrcAlphaSaturated; return true;
+    case plume::RenderBlend::BLEND_FACTOR: result = WGPUBlendFactor_Constant; return true;
+    case plume::RenderBlend::INV_BLEND_FACTOR: result = WGPUBlendFactor_OneMinusConstant; return true;
+    default: return false;
+    }
+}
+
+bool mapBlendOperation(plume::RenderBlendOperation source, WGPUBlendOperation& result) {
+    switch (source) {
+    case plume::RenderBlendOperation::ADD: result = WGPUBlendOperation_Add; return true;
+    case plume::RenderBlendOperation::SUBTRACT: result = WGPUBlendOperation_Subtract; return true;
+    case plume::RenderBlendOperation::REV_SUBTRACT: result = WGPUBlendOperation_ReverseSubtract; return true;
+    case plume::RenderBlendOperation::MIN: result = WGPUBlendOperation_Min; return true;
+    case plume::RenderBlendOperation::MAX: result = WGPUBlendOperation_Max; return true;
+    default: return false;
+    }
+}
+
+bool mapBlendComponent(plume::RenderBlend source, plume::RenderBlend destination,
+                       plume::RenderBlendOperation operation, WGPUBlendComponent& result) {
+    return mapBlendFactor(source, result.srcFactor) &&
+        mapBlendFactor(destination, result.dstFactor) &&
+        mapBlendOperation(operation, result.operation);
 }
 
 } // namespace
@@ -58,7 +101,6 @@ std::unique_ptr<plume::RenderPipeline> createGraphicsPipeline(
         desc.depthEnabled || desc.stencilEnabled || desc.depthTargetFormat != plume::RenderFormat::UNKNOWN ||
         desc.logicOpEnabled || desc.alphaToCoverageEnabled ||
         desc.multisampling.sampleLocationsEnabled || desc.specConstantsCount != 0 ||
-        desc.renderTargetBlend[0].blendEnabled ||
         (desc.renderTargetBlend[0].renderTargetWriteMask & ~uint8_t(0x0F)) != 0 ||
         desc.multisampling.sampleCount != plume::RenderSampleCount::COUNT_1) {
         return nullptr;
@@ -133,10 +175,21 @@ std::unique_ptr<plume::RenderPipeline> createGraphicsPipeline(
     vertexState.bufferCount = static_cast<uint32_t>(buffers.size());
     vertexState.buffers = buffers.data();
 
+    WGPUBlendState blendState{};
+    const auto& sourceBlend = desc.renderTargetBlend[0];
+    if (sourceBlend.blendEnabled &&
+        (!mapBlendComponent(sourceBlend.srcBlend, sourceBlend.dstBlend,
+                            sourceBlend.blendOp, blendState.color) ||
+         !mapBlendComponent(sourceBlend.srcBlendAlpha, sourceBlend.dstBlendAlpha,
+                            sourceBlend.blendOpAlpha, blendState.alpha))) {
+        return nullptr;
+    }
+
     WGPUColorTargetState colorTarget{};
     colorTarget.format = targetFormat;
+    colorTarget.blend = sourceBlend.blendEnabled ? &blendState : nullptr;
     colorTarget.writeMask = static_cast<WGPUColorWriteMaskFlags>(
-        desc.renderTargetBlend[0].renderTargetWriteMask);
+        sourceBlend.renderTargetWriteMask);
     WGPUFragmentState fragmentState{};
     fragmentState.module = pixelShader->handle();
     fragmentState.entryPoint = pixelShader->entryPointName().empty()
