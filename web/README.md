@@ -27,3 +27,19 @@ Then open `http://localhost:8000/web/` in a modern browser.
 ## Next engineering milestone
 
 Build a minimal Emscripten target and connect browser lifecycle, input, audio, and storage adapters. The native renderer and platform services must be ported before the original game can run in this shell.
+
+## Open it on a Chromebook without a terminal
+
+A GitHub Pages workflow is provided at
+`.github/workflows/deploy-web-pages.yml`. To publish this browser shell:
+
+1. Open the repository's **Settings → Pages** page.
+2. Under **Build and deployment → Source**, choose **GitHub Actions**.
+3. Open the repository's **Actions** tab.
+4. Select **Publish browser shell to GitHub Pages**, choose the
+   `web-port-experiment` branch under **Run workflow**, and run it.
+5. When the deployment finishes successfully, open
+   `https://kimeunwoo32-svg.github.io/UnleashedRecomp/`.
+
+This publishes only the static `web/` browser shell. It does not build or run
+Sonic Unleashed, and it does not include game data.
