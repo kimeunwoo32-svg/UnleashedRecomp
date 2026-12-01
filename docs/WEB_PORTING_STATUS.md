@@ -60,3 +60,5 @@ Each stage should be independently buildable and tested. Do not label the projec
 ## Upstream project policy
 
 The upstream README states that the project team does not use generative AI in development and will blanket-ban pull requests developed using AI. This branch is therefore for the repository owner's private experiment only; this work should not be submitted as an upstream pull request.
+
+- [x] Map the existing game-side renderer factory boundary in `Video::CreateHostDevice()` and document the pinned plume API gaps and staged WebGPU backend plan in `docs/WEBGPU_PLUME_INTEGRATION.md`.
