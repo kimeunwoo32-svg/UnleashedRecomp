@@ -1,0 +1,50 @@
+From: UnleashedRecomp web-port experiment
+Subject: [PATCH 2/2] plume: isolate browser backend from native renderers
+
+Pinned base: renderbag/plume 11926860e878e68626ea99ec88562ce2b8badc4f
+
+This is a staged integration patch. It deliberately references
+plume_webgpu.cpp, which must be implemented before this patch can produce a
+complete plume library. Do not apply it as a standalone build fix.
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@
+-if(APPLE)
++if(EMSCRIPTEN)
++    # Browser builds must not compile native Vulkan/Metal/D3D12 backends.
++    set(PLUME_BROWSER_WEBGPU ON)
++elseif(APPLE)
+     enable_language(OBJC OBJCXX)
+ endif()
+@@
+-set(PLUME_SOURCES
+-    plume_vulkan.cpp
+-    plume_vulkan.h
+-)
++if(EMSCRIPTEN)
++    set(PLUME_SOURCES
++        plume_webgpu.cpp
++        plume_webgpu.h
++    )
++else()
++    set(PLUME_SOURCES
++        plume_vulkan.cpp
++        plume_vulkan.h
++    )
++endif()
+@@
+-if(APPLE)
++if(EMSCRIPTEN)
++    # WebGPU is supplied by Emscripten's browser implementation.
++    # No Vulkan loader, X11, Metal, or D3D12 dependency is linked here.
++elseif(APPLE)
+     list(APPEND PLUME_SOURCES
+@@
+ add_library(plume STATIC ${PLUME_SOURCES})
++
++if(EMSCRIPTEN)
++    target_compile_options(plume PUBLIC "-sUSE_WEBGPU=1")
++    target_link_options(plume PUBLIC "-sUSE_WEBGPU=1")
++endif()
