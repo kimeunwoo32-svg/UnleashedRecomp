@@ -1,0 +1,86 @@
+#include "plume_webgpu_device.h"
+
+namespace plume_webgpu {
+namespace {
+
+class Pool final : public plume::RenderPool {
+public:
+    explicit Pool(Device* device) : device_(device) {}
+    std::unique_ptr<plume::RenderBuffer> createBuffer(
+        const plume::RenderBufferDesc& desc) override {
+        return device_ ? device_->createBuffer(desc) : nullptr;
+    }
+    std::unique_ptr<plume::RenderTexture> createTexture(
+        const plume::RenderTextureDesc&) override {
+        return nullptr;
+    }
+private:
+    Device* device_ = nullptr; // Device outlives pools created from it.
+};
+
+} // namespace
+
+Device::Device(WGPUDevice device, WGPUQueue queue)
+    : device_(device), queue_(queue) {
+    description_.name = "WebGPU (browser)";
+    description_.type = plume::RenderDeviceType::VIRTUAL;
+    // Do not advertise shader, ray tracing, or advanced synchronization
+    // capabilities until the corresponding plume interfaces are implemented.
+    capabilities_.uma = true;
+}
+
+std::unique_ptr<plume::RenderDescriptorSet> Device::createDescriptorSet(const plume::RenderDescriptorSetDesc&) { return nullptr; }
+std::unique_ptr<plume::RenderShader> Device::createShader(const void*, uint64_t, const char*, plume::RenderShaderFormat) { return nullptr; }
+std::unique_ptr<plume::RenderSampler> Device::createSampler(const plume::RenderSamplerDesc&) { return nullptr; }
+std::unique_ptr<plume::RenderPipeline> Device::createComputePipeline(const plume::RenderComputePipelineDesc&) { return nullptr; }
+std::unique_ptr<plume::RenderPipeline> Device::createGraphicsPipeline(const plume::RenderGraphicsPipelineDesc&) { return nullptr; }
+std::unique_ptr<plume::RenderPipeline> Device::createRaytracingPipeline(const plume::RenderRaytracingPipelineDesc&, const plume::RenderPipeline*) { return nullptr; }
+std::unique_ptr<plume::RenderCommandQueue> Device::createCommandQueue(plume::RenderCommandListType) { return nullptr; }
+
+std::unique_ptr<plume::RenderBuffer> Device::createBuffer(const plume::RenderBufferDesc& desc) {
+    return Buffer::create(device_, queue_, desc);
+}
+
+std::unique_ptr<plume::RenderTexture> Device::createTexture(const plume::RenderTextureDesc&) { return nullptr; }
+std::unique_ptr<plume::RenderAccelerationStructure> Device::createAccelerationStructure(const plume::RenderAccelerationStructureDesc&) { return nullptr; }
+std::unique_ptr<plume::RenderPool> Device::createPool(const plume::RenderPoolDesc&) {
+    return std::make_unique<Pool>(this);
+}
+std::unique_ptr<plume::RenderPipelineLayout> Device::createPipelineLayout(const plume::RenderPipelineLayoutDesc&) { return nullptr; }
+std::unique_ptr<plume::RenderCommandFence> Device::createCommandFence() { return nullptr; }
+std::unique_ptr<plume::RenderCommandSemaphore> Device::createCommandSemaphore() { return nullptr; }
+std::unique_ptr<plume::RenderFramebuffer> Device::createFramebuffer(const plume::RenderFramebufferDesc&) { return nullptr; }
+std::unique_ptr<plume::RenderQueryPool> Device::createQueryPool(uint32_t) { return nullptr; }
+void Device::setBottomLevelASBuildInfo(plume::RenderBottomLevelASBuildInfo&, const plume::RenderBottomLevelASMesh*, uint32_t, bool, bool) {}
+void Device::setTopLevelASBuildInfo(plume::RenderTopLevelASBuildInfo&, const plume::RenderTopLevelASInstance*, uint32_t, bool, bool) {}
+void Device::setShaderBindingTableInfo(plume::RenderShaderBindingTableInfo&, const plume::RenderShaderBindingGroups&, const plume::RenderPipeline*, plume::RenderDescriptorSet**, uint32_t) {}
+const plume::RenderDeviceCapabilities& Device::getCapabilities() const { return capabilities_; }
+const plume::RenderDeviceDescription& Device::getDescription() const { return description_; }
+plume::RenderSampleCounts Device::getSampleCountsSupported(plume::RenderFormat) const {
+    return plume::RenderSampleCount::COUNT_1;
+}
+bool Device::beginCapture() { return false; }
+bool Device::endCapture() { return false; }
+
+Interface::Interface(WGPUDevice device, WGPUQueue queue)
+    : device_(device), queue_(queue), deviceNames_{"WebGPU (browser)"} {
+    capabilities_.shaderFormat = plume::RenderShaderFormat::UNKNOWN;
+}
+
+std::unique_ptr<plume::RenderDevice> Interface::createDevice(const std::string& preferredDeviceName) {
+    if (!device_ || !queue_ ||
+        (!preferredDeviceName.empty() && preferredDeviceName != deviceNames_.front())) {
+        return nullptr;
+    }
+    return std::make_unique<Device>(device_, queue_);
+}
+
+const std::vector<std::string>& Interface::getDeviceNames() const {
+    return deviceNames_;
+}
+
+const plume::RenderInterfaceCapabilities& Interface::getCapabilities() const {
+    return capabilities_;
+}
+
+} // namespace plume_webgpu
