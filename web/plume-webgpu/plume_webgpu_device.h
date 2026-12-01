@@ -15,7 +15,7 @@ namespace plume_webgpu {
 // pipeline, texture, synchronization, and command-recording paths fail closed.
 class Device final : public plume::RenderDevice {
 public:
-    Device(WGPUDevice device, WGPUQueue queue);
+    Device(WGPUInstance instance, WGPUDevice device, WGPUQueue queue);
 
     std::unique_ptr<plume::RenderDescriptorSet> createDescriptorSet(const plume::RenderDescriptorSetDesc&) override;
     std::unique_ptr<plume::RenderShader> createShader(const void*, uint64_t, const char*, plume::RenderShaderFormat) override;
@@ -45,7 +45,8 @@ public:
     WGPUDevice handle() const { return device_; }
 
 private:
-    WGPUDevice device_ = nullptr; // Borrowed from the browser host.
+    WGPUInstance instance_ = nullptr; // Borrowed from the browser host.
+    WGPUDevice device_ = nullptr;     // Borrowed from the browser host.
     WGPUQueue queue_ = nullptr;   // Borrowed from the browser host.
     plume::RenderDeviceCapabilities capabilities_{};
     plume::RenderDeviceDescription description_{};
@@ -53,13 +54,14 @@ private:
 
 class Interface final : public plume::RenderInterface {
 public:
-    Interface(WGPUDevice device, WGPUQueue queue);
+    Interface(WGPUInstance instance, WGPUDevice device, WGPUQueue queue);
     std::unique_ptr<plume::RenderDevice> createDevice(const std::string& preferredDeviceName = "") override;
     const std::vector<std::string>& getDeviceNames() const override;
     const plume::RenderInterfaceCapabilities& getCapabilities() const override;
 
 private:
-    WGPUDevice device_ = nullptr; // Borrowed.
+    WGPUInstance instance_ = nullptr; // Borrowed.
+    WGPUDevice device_ = nullptr;     // Borrowed.
     WGPUQueue queue_ = nullptr;  // Borrowed.
     std::vector<std::string> deviceNames_;
     plume::RenderInterfaceCapabilities capabilities_{};
