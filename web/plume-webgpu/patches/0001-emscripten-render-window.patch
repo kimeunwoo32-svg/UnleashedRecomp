@@ -9,14 +9,14 @@ gitlink in this repository.
 diff --git a/plume_render_interface_types.h b/plume_render_interface_types.h
 --- a/plume_render_interface_types.h
 +++ b/plume_render_interface_types.h
-@@ -18,6 +18,8 @@
+@@ -18,4 +18,6 @@
  #elif defined(__ANDROID__)
  #include "android/native_window.h"
 +#elif defined(__EMSCRIPTEN__)
 +// Browser builds use a canvas selector instead of a native window header.
  #elif defined(__linux__)
  #include "X11/Xlib.h"
-@@ -36,6 +38,18 @@ namespace plume {
+@@ -38,4 +40,16 @@
  #elif defined(__ANDROID__)
      typedef ANativeWindow* RenderWindow;
 +#elif defined(__EMSCRIPTEN__)
