@@ -73,14 +73,19 @@ void CommandList::traceRays(uint32_t, uint32_t, uint32_t, plume::RenderBufferRef
 
 bool CommandList::beginRenderPass(bool clear, const plume::RenderColor& color) {
     if (renderPass_) return !invalid_;
-    if (!recording_ || !encoder_ || !framebuffer_ ||
-        !framebuffer_->colorView() || invalid_) {
+    if (!recording_ || !encoder_ || !framebuffer_ || invalid_) {
+        rejectUnsupported();
+        return false;
+    }
+
+    activeColorView_ = framebuffer_->createColorView();
+    if (!activeColorView_) {
         rejectUnsupported();
         return false;
     }
 
     WGPURenderPassColorAttachment colorAttachment{};
-    colorAttachment.view = framebuffer_->colorView();
+    colorAttachment.view = activeColorView_;
     colorAttachment.resolveTarget = nullptr;
     colorAttachment.loadOp = clear ? WGPULoadOp_Clear : WGPULoadOp_Load;
     colorAttachment.storeOp = WGPUStoreOp_Store;
@@ -106,6 +111,10 @@ void CommandList::endRenderPass() {
         wgpuRenderPassEncoderEnd(renderPass_);
         wgpuRenderPassEncoderRelease(renderPass_);
         renderPass_ = nullptr;
+    }
+    if (activeColorView_) {
+        wgpuTextureViewRelease(activeColorView_);
+        activeColorView_ = nullptr;
     }
 }
 
