@@ -59,7 +59,9 @@ std::unique_ptr<plume::RenderPool> Device::createPool(const plume::RenderPoolDes
 std::unique_ptr<plume::RenderPipelineLayout> Device::createPipelineLayout(const plume::RenderPipelineLayoutDesc&) { return nullptr; }
 std::unique_ptr<plume::RenderCommandFence> Device::createCommandFence() { return nullptr; }
 std::unique_ptr<plume::RenderCommandSemaphore> Device::createCommandSemaphore() { return nullptr; }
-std::unique_ptr<plume::RenderFramebuffer> Device::createFramebuffer(const plume::RenderFramebufferDesc&) { return nullptr; }
+std::unique_ptr<plume::RenderFramebuffer> Device::createFramebuffer(const plume::RenderFramebufferDesc& desc) {
+    return plume_webgpu::createFramebuffer(desc);
+}
 std::unique_ptr<plume::RenderQueryPool> Device::createQueryPool(uint32_t) { return nullptr; }
 void Device::setBottomLevelASBuildInfo(plume::RenderBottomLevelASBuildInfo&, const plume::RenderBottomLevelASMesh*, uint32_t, bool, bool) {}
 void Device::setTopLevelASBuildInfo(plume::RenderTopLevelASBuildInfo&, const plume::RenderTopLevelASInstance*, uint32_t, bool, bool) {}
