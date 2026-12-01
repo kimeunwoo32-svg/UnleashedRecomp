@@ -34,7 +34,7 @@ static void tick() {
 int main() {
     const char* resourceStatus = run_webgpu_cpp_probe();
     const char* renderStatus = run_webgpu_cpp_canvas_renderer();
-    char startupMessage[512];
+    static char startupMessage[512];
     std::snprintf(startupMessage, sizeof(startupMessage), "%s\\n%s", resourceStatus, renderStatus);
     gpu_status = startupMessage;
     show_status(gpu_status);
