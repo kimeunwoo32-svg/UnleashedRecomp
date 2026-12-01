@@ -8,6 +8,7 @@ targets and is not a playable game build.
 - A small C++20 program compiled to WebAssembly and running an Emscripten main loop.
 - A C++ WebGPU C-API probe that obtains the Emscripten browser device and queue, creates vertex/index/uniform buffers, and uploads test data.
 - A C++ canvas renderer experiment that creates a WebGPU surface for `#gpu-canvas`, builds a WGSL render pipeline, and submits an indexed triangle draw.
+- A standalone plume/WebGPU compatibility policy module that maps a conservative subset of texture formats and buffer usages, rejects invalid mapped-buffer combinations, and explicitly disables unsupported plume capabilities.
 - A separate user-triggered JavaScript WebGPU test that compiles a WGSL shader and draws a triangle.
 - Browser keyboard and Gamepad API event detection in the page shell.
 - Arrow-key state passed from JavaScript into the C++ WebAssembly main loop through an `EM_JS` bridge.
@@ -33,7 +34,11 @@ as secure by modern browsers). The JavaScript WebGPU triangle test is independen
 WebAssembly frame counter. The C++ resource probe exercises buffer creation and queue uploads. The separate
 C++ canvas renderer attempts to create a surface, build a WGSL pipeline, and
 submit one indexed draw during startup; this is an experimental bring-up path,
-not a production renderer.
+not a production renderer. The compatibility self-test checks representative format
+and buffer-usage mappings. Its small format enum is intentionally isolated from
+plume's public headers: the pinned plume submodule does not yet define an
+Emscripten `RenderWindow`, and the mapping layer is not yet wired into
+`plume::RenderDevice`.
 The C++ status line also reports the four arrow-key bits received from the
 browser; this is an input-bridge test, not game controls.
 
