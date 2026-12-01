@@ -2,10 +2,13 @@
 
 #include "plume_render_interface.h"
 #include "plume_buffer.h"
+#include "plume_pipeline.h"
+#include "plume_swapchain.h"
 
 #include <webgpu/webgpu.h>
 
 #include <memory>
+#include <vector>
 
 namespace plume_webgpu {
 
@@ -68,10 +71,33 @@ public:
 
 private:
     void rejectUnsupported();
+    bool beginRenderPass(bool clear, const plume::RenderColor& color = plume::RenderColor());
+    void endRenderPass();
+    void applyRenderState();
+
+    struct BoundVertexBuffer {
+        uint32_t slot = 0;
+        WGPUBuffer buffer = nullptr;
+        uint64_t offset = 0;
+        uint64_t size = 0;
+    };
 
     WGPUDevice device_ = nullptr; // Borrowed.
     WGPUCommandEncoder encoder_ = nullptr; // Owned while recording.
     WGPUCommandBuffer commandBuffer_ = nullptr; // Owned until submitted.
+    WGPURenderPassEncoder renderPass_ = nullptr; // Owned while the pass is active.
+    const Framebuffer* framebuffer_ = nullptr; // Borrowed for this command recording.
+    const GraphicsPipeline* pipeline_ = nullptr; // Borrowed.
+    std::vector<BoundVertexBuffer> vertexBuffers_;
+    WGPUBuffer indexBuffer_ = nullptr; // Borrowed through Buffer.
+    uint64_t indexOffset_ = 0;
+    uint64_t indexSize_ = 0;
+    WGPUIndexFormat indexFormat_ = WGPUIndexFormat_Undefined;
+    bool hasIndexBuffer_ = false;
+    plume::RenderViewport viewport_{};
+    bool hasViewport_ = false;
+    plume::RenderRect scissor_{};
+    bool hasScissor_ = false;
     bool recording_ = false;
     bool invalid_ = false;
 };
