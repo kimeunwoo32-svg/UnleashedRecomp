@@ -108,19 +108,14 @@ submodule's source list, has not been compiled with Emscripten, and is not
 connected to `RenderDevice::createBuffer()`.
 
 
-## RenderDevice entry and buffer connection
+## RenderDevice, command queue, and swapchain prototypes
 
-- `plume_webgpu.h/.cpp` exposes `createInterface(WGPUDevice, WGPUQueue)`.
-  Both WebGPU handles are borrowed: the browser host must keep them alive.
-- `plume_webgpu_device.h/.cpp` adds a concrete `plume::RenderDevice`
-  adapter. Its `createBuffer()` and `createPool()` paths create the buffer
-  wrapper; unsupported resource, pipeline, queue, and synchronization paths
-  return `nullptr` rather than pretending to work.
-- `plume_buffer.h/.cpp` implements GPU buffer creation and UPLOAD staging.
-  Non-four-byte sizes and unsupported heap/flag combinations are rejected.
-  Staged writes are expanded to legal four-byte WebGPU copy boundaries.
-- The device deliberately advertises no unverified optional capabilities.
-  It does not yet provide a renderable frame and cannot boot the game.
+- plume_webgpu.h/.cpp exposes createInterface(WGPUInstance, WGPUDevice, WGPUQueue). All three WebGPU handles are borrowed; the browser host must keep them alive.
+- plume_webgpu_device.h/.cpp adds a concrete plume::RenderDevice adapter. Buffer, pool, and command-queue creation paths are connected. Unsupported resources and pipelines return nullptr.
+- plume_buffer.h/.cpp implements GPU buffer creation and UPLOAD staging. Non-four-byte sizes and unsupported heap/flag combinations are rejected. Staged writes are expanded to legal four-byte WebGPU copy boundaries.
+- plume_command_queue.h/.cpp records command buffers and submits buffer copies through wgpuQueueSubmit. Draw, dispatch, pipeline, descriptor, texture, barrier, and other unimplemented operations mark a list unsupported; the queue refuses to submit it. WebGPU fences and semaphores are not implemented.
+- plume_swapchain.h/.cpp creates a canvas-backed surface, acquires one surface texture, presents it, and supports canvas resize. WebGPU controls its internal image count and FIFO presentation; plume's requested image count and vsync toggle cannot be honored exactly.
+- The device deliberately advertises no unverified optional capabilities. The swapchain is not connected to a working plume framebuffer or draw pipeline, so this still cannot render the actual game or boot gameplay.
 
 ## Applying the current source prototype
 
@@ -130,4 +125,4 @@ revision, copy these eight files from this directory into the plume source
 root: `plume_webgpu.h/.cpp`, `plume_webgpu_device.h/.cpp`,
 `plume_buffer.h/.cpp`, and `plume_format_mapping.h/.cpp`. Then apply
 patches 0001 and 0002 in order. Neither patch has been applied or build-tested
-here. The source list is a staging point, not proof of a successful build.
+here. The source list is a staging point, not proof of a successful build. The command_queue and swapchain source pairs must also be copied into the plume source root before applying patch 2.
