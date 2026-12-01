@@ -5,6 +5,9 @@
 
 #include <webgpu/webgpu.h>
 
+#include <memory>
+#include <string>
+
 namespace plume_webgpu {
 
 class SurfaceTexture final : public plume::RenderTexture {
