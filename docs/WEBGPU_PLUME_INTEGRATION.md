@@ -79,6 +79,19 @@ the triangle draw path is therefore not enough to satisfy the existing
 8. Audit the rest of the game renderer for unsupported capabilities before
    attempting to boot a scene.
 
+## 5. Browser platform patch preparation
+
+The parent repository now contains
+`web/plume-webgpu/patches/0001-emscripten-render-window.patch`, targeting
+the pinned plume revision. It adds an Emscripten-specific `RenderWindow`
+containing a canvas selector and pixel dimensions, with the preprocessor
+branch ahead of Linux/X11 handling.
+
+This is a patch artifact only: the parent repository stores plume as a
+submodule gitlink, so the patch has not been applied to plume and does not
+change the checked-out submodule revision. The patch still needs an
+Emscripten compile check in a plume working copy.
+
 ## 5. First compatibility-layer prototype
 
 The isolated smoke target now contains `plume_webgpu_compat.h/.cpp`. This is
