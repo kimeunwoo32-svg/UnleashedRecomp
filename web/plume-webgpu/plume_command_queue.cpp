@@ -190,7 +190,7 @@ void CommandList::setRaytracingPushConstants(uint32_t, const void*, uint32_t, ui
 void CommandList::setRaytracingDescriptorSet(plume::RenderDescriptorSet*, uint32_t) { rejectUnsupported(); }
 
 void CommandList::setIndexBuffer(const plume::RenderIndexBufferView* view) {
-    if (!view || renderPass_) { rejectUnsupported(); return; }
+    if (!view) { rejectUnsupported(); return; }
     const auto* buffer = dynamic_cast<const Buffer*>(view->buffer.ref);
     WGPUIndexFormat format = WGPUIndexFormat_Undefined;
     uint64_t stride = 0;
@@ -222,7 +222,7 @@ void CommandList::setVertexBuffers(uint32_t startSlot,
                                    const plume::RenderVertexBufferView* views,
                                    uint32_t viewCount,
                                    const plume::RenderInputSlot* inputSlots) {
-    if (!views || viewCount == 0 || renderPass_ || viewCount > 8) {
+    if (!views || viewCount == 0 || viewCount > 8) {
         rejectUnsupported(); return;
     }
     for (uint32_t i = 0; i < viewCount; ++i) {
@@ -246,6 +246,10 @@ void CommandList::setVertexBuffers(uint32_t startSlot,
             }
         }
         if (!found) vertexBuffers_.push_back(binding);
+        if (renderPass_) {
+            wgpuRenderPassEncoderSetVertexBuffer(
+                renderPass_, binding.slot, binding.buffer, binding.offset, binding.size);
+        }
     }
 }
 
