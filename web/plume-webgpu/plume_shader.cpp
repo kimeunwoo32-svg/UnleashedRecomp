@@ -3,6 +3,7 @@
 #include <limits>
 #include <cstring>
 #include <vector>
+#include <utility>
 
 namespace plume_webgpu {
 
