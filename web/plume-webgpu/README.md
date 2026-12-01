@@ -45,3 +45,18 @@ git apply 0001-emscripten-render-window.patch
 Then compile a small translation unit including
 `plume_render_interface_types.h` with the Emscripten toolchain. That compile
 check has not yet been run in this repository.
+
+
+## Patch 2: isolate the Emscripten backend in CMake
+
+`patches/0002-emscripten-cmake-backend.patch` stages a browser-only source
+selection. On Emscripten it excludes the native Vulkan/Metal/D3D12 source
+selection and enables Emscripten's WebGPU compile/link setting. Native builds
+retain their existing source selection.
+
+**Important:** this patch references `plume_webgpu.cpp/.h`, which do not exist
+in the pinned plume tree yet. It is an integration plan in patch form, not a
+buildable backend by itself. The next implementation task is to add those
+files and implement the plume interfaces, beginning with device/queue/buffer
+and the canvas swapchain. The patch has not been applied to the submodule and
+has not been compile-tested.
