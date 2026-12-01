@@ -15,12 +15,48 @@ bool mapVertexFormat(plume::RenderFormat format, WGPUVertexFormat& result) {
         result = WGPUVertexFormat_Float32x3; return true;
     case plume::RenderFormat::R32G32B32A32_FLOAT:
         result = WGPUVertexFormat_Float32x4; return true;
+    case plume::RenderFormat::R32_FLOAT:
+        result = WGPUVertexFormat_Float32; return true;
+    case plume::RenderFormat::R32_UINT:
+        result = WGPUVertexFormat_Uint32; return true;
+    case plume::RenderFormat::R32_SINT:
+        result = WGPUVertexFormat_Sint32; return true;
     case plume::RenderFormat::R8G8B8A8_UNORM:
         result = WGPUVertexFormat_Unorm8x4; return true;
+    case plume::RenderFormat::R8G8B8A8_UINT:
+        result = WGPUVertexFormat_Uint8x4; return true;
+    case plume::RenderFormat::R8G8B8A8_SNORM:
+        result = WGPUVertexFormat_Snorm8x4; return true;
+    case plume::RenderFormat::R8G8B8A8_SINT:
+        result = WGPUVertexFormat_Sint8x4; return true;
+    case plume::RenderFormat::R8G8_UNORM:
+        result = WGPUVertexFormat_Unorm8x2; return true;
+    case plume::RenderFormat::R8G8_UINT:
+        result = WGPUVertexFormat_Uint8x2; return true;
+    case plume::RenderFormat::R8G8_SNORM:
+        result = WGPUVertexFormat_Snorm8x2; return true;
+    case plume::RenderFormat::R8G8_SINT:
+        result = WGPUVertexFormat_Sint8x2; return true;
     case plume::RenderFormat::R16G16_FLOAT:
         result = WGPUVertexFormat_Float16x2; return true;
     case plume::RenderFormat::R16G16B16A16_FLOAT:
         result = WGPUVertexFormat_Float16x4; return true;
+    case plume::RenderFormat::R16G16B16A16_UNORM:
+        result = WGPUVertexFormat_Unorm16x4; return true;
+    case plume::RenderFormat::R16G16B16A16_UINT:
+        result = WGPUVertexFormat_Uint16x4; return true;
+    case plume::RenderFormat::R16G16B16A16_SNORM:
+        result = WGPUVertexFormat_Snorm16x4; return true;
+    case plume::RenderFormat::R16G16B16A16_SINT:
+        result = WGPUVertexFormat_Sint16x4; return true;
+    case plume::RenderFormat::R16G16_UNORM:
+        result = WGPUVertexFormat_Unorm16x2; return true;
+    case plume::RenderFormat::R16G16_UINT:
+        result = WGPUVertexFormat_Uint16x2; return true;
+    case plume::RenderFormat::R16G16_SNORM:
+        result = WGPUVertexFormat_Snorm16x2; return true;
+    case plume::RenderFormat::R16G16_SINT:
+        result = WGPUVertexFormat_Sint16x2; return true;
     default:
         return false;
     }
