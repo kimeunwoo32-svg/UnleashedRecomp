@@ -1,6 +1,8 @@
 #include "plume_swapchain.h"
 
 #include <emscripten/html5.h>
+
+#include <utility>
 #include <emscripten/html5_webgpu.h>
 
 namespace plume_webgpu {
