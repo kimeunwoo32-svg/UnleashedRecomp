@@ -5,8 +5,11 @@ if(NOT EMSCRIPTEN)
     message(FATAL_ERROR "Configure this target with the Emscripten toolchain (emcmake cmake).")
 endif()
 
-add_executable(unleashed_web_smoke main.cpp)
+add_executable(unleashed_web_smoke main.cpp webgpu_probe.cpp)
 target_compile_features(unleashed_web_smoke PRIVATE cxx_std_20)
+
+# Enable Emscripten's WebGPU C API for the C++ resource probe.
+target_compile_options(unleashed_web_smoke PRIVATE "-sUSE_WEBGPU=1")
 
 set_target_properties(unleashed_web_smoke PROPERTIES
     OUTPUT_NAME "index"
@@ -18,5 +21,6 @@ target_link_options(unleashed_web_smoke PRIVATE
     "-sENVIRONMENT=web"
     "-sEXIT_RUNTIME=0"
     "-sASSERTIONS=1"
+    "-sUSE_WEBGPU=1"
     "--shell-file=${CMAKE_CURRENT_SOURCE_DIR}/shell.html"
 )
