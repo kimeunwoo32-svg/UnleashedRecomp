@@ -84,8 +84,6 @@ bool mapBlendFactor(plume::RenderBlend source, WGPUBlendFactor& result) {
     case plume::RenderBlend::DEST_ALPHA: result = WGPUBlendFactor_DstAlpha; return true;
     case plume::RenderBlend::INV_DEST_ALPHA: result = WGPUBlendFactor_OneMinusDstAlpha; return true;
     case plume::RenderBlend::SRC_ALPHA_SAT: result = WGPUBlendFactor_SrcAlphaSaturated; return true;
-    case plume::RenderBlend::BLEND_FACTOR: result = WGPUBlendFactor_Constant; return true;
-    case plume::RenderBlend::INV_BLEND_FACTOR: result = WGPUBlendFactor_OneMinusConstant; return true;
     default: return false;
     }
 }
