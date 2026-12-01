@@ -34,7 +34,13 @@ SurfaceTexture::createTextureView(const plume::RenderTextureViewDesc& desc) cons
     if (!texture_ ||
         (desc.dimension != plume::RenderTextureViewDimension::UNKNOWN &&
          desc.dimension != plume::RenderTextureViewDimension::TEXTURE_2D) ||
-        (desc.format != plume::RenderFormat::UNKNOWN)) {
+        (desc.format != plume::RenderFormat::UNKNOWN && desc.format != format_) ||
+        (desc.mipLevels != UINT32_MAX && desc.mipLevels != 1) || desc.mipSlice != 0 ||
+        (desc.arraySize != UINT32_MAX && desc.arraySize != 1) || desc.arrayIndex != 0 ||
+        desc.componentMapping.r != plume::RenderSwizzle::IDENTITY ||
+        desc.componentMapping.g != plume::RenderSwizzle::IDENTITY ||
+        desc.componentMapping.b != plume::RenderSwizzle::IDENTITY ||
+        desc.componentMapping.a != plume::RenderSwizzle::IDENTITY) {
         return nullptr;
     }
     WGPUTextureView view = wgpuTextureCreateView(texture_, nullptr);
@@ -175,7 +181,7 @@ bool SwapChain::acquireTexture(plume::RenderCommandSemaphore* signalSemaphore,
         return false;
     }
 
-    acquired_ = std::make_unique<SurfaceTexture>(current.texture);
+    acquired_ = std::make_unique<SurfaceTexture>(current.texture, fromFormat_);
     *textureIndex = 0;
     return true;
 }
