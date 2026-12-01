@@ -9,7 +9,10 @@ It is not an upstream contribution.
 - [x] Inspect the repository's top-level CMake configuration and build guide.
 - [x] Add an isolated Emscripten smoke-test target and custom browser shell.
 - [x] Add a GitHub Actions workflow to compile the smoke test (first CI run still needs verification).
-- [x] Add a WebGPU WGSL triangle diagnostic and browser keyboard/Gamepad API checks to the isolated test shell.\n- [x] Map the native source groups, desktop-only dependencies, shader build steps, and proposed browser platform boundaries in `docs/WEB_PORTING_ARCHITECTURE.md`.
+- [x] Add a WebGPU WGSL triangle diagnostic and browser keyboard/Gamepad API checks to the isolated test shell.
+- [x] Bridge browser arrow-key state into the C++ WebAssembly smoke-test loop.
+- [x] Map the native source groups, desktop-only dependencies, shader build steps, and proposed browser platform boundaries in `docs/WEB_PORTING_ARCHITECTURE.md`.
+- [x] Inspect the exact pinned plume submodule revision and document the WebGPU backend gap in `docs/WEBGPU_BACKEND_FEASIBILITY.md`.
 - [ ] Replace platform-specific startup, filesystem, input, audio, and windowing code.
 - [ ] Implement a browser graphics backend for the actual game renderer (the current WebGPU triangle is only a standalone diagnostic).
 - [ ] Validate a minimal boot path using legally obtained game data supplied by the user.
@@ -17,7 +20,11 @@ It is not an upstream contribution.
 
 No playable WebAssembly build exists yet.
 
-## Architecture map\n\nSee [`WEB_PORTING_ARCHITECTURE.md`](WEB_PORTING_ARCHITECTURE.md) for the source-group map and the proposed separation between platform-independent code, native services, and browser services.\n\n## Why this is not a one-switch WebAssembly build
+## Architecture map
+
+See [`WEB_PORTING_ARCHITECTURE.md`](WEB_PORTING_ARCHITECTURE.md) for the source-group map and the proposed separation between platform-independent code, native services, and browser services. See [`WEBGPU_BACKEND_FEASIBILITY.md`](WEBGPU_BACKEND_FEASIBILITY.md) for the pinned plume revision analysis and concrete WebGPU backend blockers.
+
+## Why this is not a one-switch WebAssembly build
 
 The current top-level `CMakeLists.txt` requires `VCPKG_ROOT`, sets C++20, and adds the existing third-party, tools, game-library, and application subprojects. The documented build guide describes native Windows, Linux, and macOS builds; it does not document an Emscripten target.
 
