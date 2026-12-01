@@ -1,5 +1,6 @@
 #include "plume_webgpu_device.h"
 #include "plume_command_queue.h"
+#include "plume_swapchain.h"
 
 namespace plume_webgpu {
 namespace {
@@ -22,8 +23,8 @@ private:
 
 } // namespace
 
-Device::Device(WGPUDevice device, WGPUQueue queue)
-    : device_(device), queue_(queue) {
+Device::Device(WGPUInstance instance, WGPUDevice device, WGPUQueue queue)
+    : instance_(instance), device_(device), queue_(queue) {
     description_.name = "WebGPU (browser)";
     // Keep capability flags conservative until each one is measured and
     // mapped to a concrete WebGPU feature/limit.
@@ -36,7 +37,7 @@ std::unique_ptr<plume::RenderPipeline> Device::createComputePipeline(const plume
 std::unique_ptr<plume::RenderPipeline> Device::createGraphicsPipeline(const plume::RenderGraphicsPipelineDesc&) { return nullptr; }
 std::unique_ptr<plume::RenderPipeline> Device::createRaytracingPipeline(const plume::RenderRaytracingPipelineDesc&, const plume::RenderPipeline*) { return nullptr; }
 std::unique_ptr<plume::RenderCommandQueue> Device::createCommandQueue(plume::RenderCommandListType) {
-    return device_ && queue_ ? std::make_unique<CommandQueue>(device_, queue_) : nullptr;
+    return instance_ && device_ && queue_ ? std::make_unique<CommandQueue>(instance_, device_, queue_) : nullptr;
 }
 
 std::unique_ptr<plume::RenderBuffer> Device::createBuffer(const plume::RenderBufferDesc& desc) {
@@ -64,17 +65,17 @@ plume::RenderSampleCounts Device::getSampleCountsSupported(plume::RenderFormat) 
 bool Device::beginCapture() { return false; }
 bool Device::endCapture() { return false; }
 
-Interface::Interface(WGPUDevice device, WGPUQueue queue)
-    : device_(device), queue_(queue), deviceNames_{"WebGPU (browser)"} {
+Interface::Interface(WGPUInstance instance, WGPUDevice device, WGPUQueue queue)
+    : instance_(instance), device_(device), queue_(queue), deviceNames_{"WebGPU (browser)"} {
     capabilities_.shaderFormat = plume::RenderShaderFormat::UNKNOWN;
 }
 
 std::unique_ptr<plume::RenderDevice> Interface::createDevice(const std::string& preferredDeviceName) {
-    if (!device_ || !queue_ ||
+    if (!instance_ || !device_ || !queue_ ||
         (!preferredDeviceName.empty() && preferredDeviceName != deviceNames_.front())) {
         return nullptr;
     }
-    return std::make_unique<Device>(device_, queue_);
+    return std::make_unique<Device>(instance_, device_, queue_);
 }
 
 const std::vector<std::string>& Interface::getDeviceNames() const {
