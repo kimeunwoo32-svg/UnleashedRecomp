@@ -17,8 +17,9 @@ Emscripten preprocessor branch is placed before the Linux branch so builds do
 not accidentally request X11 headers when the toolchain also defines Linux
 compatibility macros.
 
-This patch is a preparation step only. It is not applied to the submodule,
-and no plume WebGPU backend currently consumes this type.
+This patch is a preparation step only. It is not applied to the submodule yet.
+The current device adapter does not consume RenderWindow because its command
+queue and surface lifecycle are not implemented.
 
 ## Intended next integration point
 
@@ -54,12 +55,18 @@ selection. On Emscripten it excludes the native Vulkan/Metal/D3D12 source
 selection and enables Emscripten's WebGPU compile/link setting. Native builds
 retain their existing source selection.
 
-**Important:** this patch references `plume_webgpu.cpp/.h`, which do not exist
-in the pinned plume tree yet. It is an integration plan in patch form, not a
-buildable backend by itself. The next implementation task is to add those
-files and implement the plume interfaces, beginning with device/queue/buffer
-and the canvas swapchain. The patch has not been applied to the submodule and
-has not been compile-tested.
+The patch now selects the backend entry point, device adapter, buffer wrapper,
+and format mapping files in the Emscripten source set. The companion files
+live in this parent repository, not in the plume gitlink. They must be copied
+into a working tree of the pinned plume revision before applying the patch.
+
+The patch is still not a playable or complete backend. The current adapter
+implements the RenderDevice interface conservatively and connects
+createBuffer()/createPool() to the WebGPU buffer wrapper, but command queues,
+command lists, pipelines, textures, framebuffers, synchronization, and the
+canvas swapchain are not implemented. Unsupported creation calls return
+nullptr. The patch has not been applied to the submodule and has not been
+compile-tested.
 
 
 ## Format mapping prototype
@@ -99,3 +106,28 @@ validated.
 The code is a backend prototype only: it is not yet added to the plume
 submodule's source list, has not been compiled with Emscripten, and is not
 connected to `RenderDevice::createBuffer()`.
+
+
+## RenderDevice entry and buffer connection
+
+- `plume_webgpu.h/.cpp` exposes `createInterface(WGPUDevice, WGPUQueue)`.
+  Both WebGPU handles are borrowed: the browser host must keep them alive.
+- `plume_webgpu_device.h/.cpp` adds a concrete `plume::RenderDevice`
+  adapter. Its `createBuffer()` and `createPool()` paths create the buffer
+  wrapper; unsupported resource, pipeline, queue, and synchronization paths
+  return `nullptr` rather than pretending to work.
+- `plume_buffer.h/.cpp` implements GPU buffer creation and UPLOAD staging.
+  Non-four-byte sizes and unsupported heap/flag combinations are rejected.
+  Staged writes are expanded to legal four-byte WebGPU copy boundaries.
+- The device deliberately advertises no unverified optional capabilities.
+  It does not yet provide a renderable frame and cannot boot the game.
+
+## Applying the current source prototype
+
+The source files remain outside the plume submodule because the parent
+repository stores plume as a gitlink. In a working copy of the pinned plume
+revision, copy these eight files from this directory into the plume source
+root: `plume_webgpu.h/.cpp`, `plume_webgpu_device.h/.cpp`,
+`plume_buffer.h/.cpp`, and `plume_format_mapping.h/.cpp`. Then apply
+patches 0001 and 0002 in order. Neither patch has been applied or build-tested
+here. The source list is a staging point, not proof of a successful build.
