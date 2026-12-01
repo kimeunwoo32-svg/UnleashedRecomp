@@ -30,6 +30,8 @@ public:
 
     WGPUBuffer handle() const { return buffer_; }
     uint64_t size() const { return desc_.size; }
+    bool supportsVertexUsage() const { return (desc_.flags & plume::RenderBufferFlag::VERTEX) != 0; }
+    bool supportsIndexUsage() const { return (desc_.flags & plume::RenderBufferFlag::INDEX) != 0; }
 
 private:
     Buffer(WGPUDevice device, WGPUQueue queue,
