@@ -60,3 +60,21 @@ buildable backend by itself. The next implementation task is to add those
 files and implement the plume interfaces, beginning with device/queue/buffer
 and the canvas swapchain. The patch has not been applied to the submodule and
 has not been compile-tested.
+
+
+## Format mapping prototype
+
+- `plume_format_mapping.h/.cpp` maps exact formats from the pinned
+  `plume::RenderFormat` enum to WebGPU's `WGPUTextureFormat`.
+- The initial supported set is R8, RG8, RGBA8, BGRA8, R16F, RG16F,
+  RGBA16F, R32F, RG32F, RGBA32F, and D32F.
+- Typeless formats, three-channel formats, compressed BC formats, integer
+  formats, and plume's RGBA16 UNORM are rejected rather than silently
+  reinterpreted. WebGPU 1.0 does not define an RGBA16 UNORM texture format.
+- The Emscripten 3.1.64 WebGPU header was checked for the enum spellings;
+  this is source inspection only, not a compile or runtime test.
+
+The mapping prototype includes the pinned plume type header and is not part
+of the standalone smoke-test target. It will become part of the plume backend
+source list only after the submodule integration patch is authored and
+validated.
