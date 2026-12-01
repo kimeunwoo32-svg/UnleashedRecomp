@@ -141,9 +141,11 @@ std::unique_ptr<plume::RenderCommandList> CommandQueue::createCommandList() {
 }
 
 std::unique_ptr<plume::RenderSwapChain> CommandQueue::createSwapChain(
-    plume::RenderWindow window, uint32_t, plume::RenderFormat format, uint32_t) {
+    plume::RenderWindow window, uint32_t textureCount, plume::RenderFormat format, uint32_t) {
+    if (textureCount == 0) return nullptr;
     auto swapChain = std::make_unique<SwapChain>(instance_, device_, std::move(window), format);
-    return swapChain->isValid() ? std::move(swapChain) : nullptr;
+    if (!swapChain->isValid()) return nullptr;
+    return std::unique_ptr<plume::RenderSwapChain>(std::move(swapChain));
 }
 
 void CommandQueue::executeCommandLists(const plume::RenderCommandList** commandLists,
@@ -154,8 +156,7 @@ void CommandQueue::executeCommandLists(const plume::RenderCommandList** commandL
                                        uint32_t signalSemaphoreCount,
                                        plume::RenderCommandFence* signalFence) {
     if (!queue_ || !commandLists || commandListCount == 0 ||
-        waitSemaphores || waitSemaphoreCount != 0 ||
-        signalSemaphores || signalSemaphoreCount != 0 || signalFence) {
+        waitSemaphoreCount != 0 || signalSemaphoreCount != 0 || signalFence) {
         return;
     }
 
