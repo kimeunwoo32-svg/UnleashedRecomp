@@ -12,15 +12,39 @@ namespace plume_webgpu {
 
 class SurfaceTexture final : public plume::RenderTexture {
 public:
-    SurfaceTexture(WGPUTexture texture, plume::RenderFormat format) : texture_(texture), format_(format) {}
+    SurfaceTexture(WGPUTexture texture, plume::RenderFormat format,
+                   uint32_t width, uint32_t height)
+        : texture_(texture), format_(format), width_(width), height_(height) {}
     ~SurfaceTexture() override;
     std::unique_ptr<plume::RenderTextureView>
         createTextureView(const plume::RenderTextureViewDesc& desc) const override;
     void setName(const std::string& name) override;
+    WGPUTextureView createRenderAttachmentView() const;
+    uint32_t width() const { return width_; }
+    uint32_t height() const { return height_; }
 private:
     WGPUTexture texture_ = nullptr; // Owned surface acquisition.
     plume::RenderFormat format_ = plume::RenderFormat::UNKNOWN;
+    uint32_t width_ = 0;
+    uint32_t height_ = 0;
 };
+
+class Framebuffer final : public plume::RenderFramebuffer {
+public:
+    explicit Framebuffer(const SurfaceTexture& texture);
+    ~Framebuffer() override;
+    uint32_t getWidth() const override { return width_; }
+    uint32_t getHeight() const override { return height_; }
+    WGPUTextureView colorView() const { return colorView_; }
+    bool isValid() const { return colorView_ != nullptr; }
+private:
+    WGPUTextureView colorView_ = nullptr;
+    uint32_t width_ = 0;
+    uint32_t height_ = 0;
+};
+
+std::unique_ptr<plume::RenderFramebuffer> createFramebuffer(
+    const plume::RenderFramebufferDesc& desc);
 
 class SwapChain final : public plume::RenderSwapChain {
 public:
