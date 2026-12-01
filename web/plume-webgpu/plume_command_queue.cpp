@@ -137,7 +137,8 @@ WGPUCommandBuffer CommandList::consume() {
 }
 
 std::unique_ptr<plume::RenderCommandList> CommandQueue::createCommandList() {
-    return device_ && queue_ ? std::make_unique<CommandList>(device_) : nullptr;
+    if (!device_ || !queue_) return nullptr;
+    return std::make_unique<CommandList>(device_);
 }
 
 std::unique_ptr<plume::RenderSwapChain> CommandQueue::createSwapChain(
@@ -155,6 +156,8 @@ void CommandQueue::executeCommandLists(const plume::RenderCommandList** commandL
                                        plume::RenderCommandSemaphore** signalSemaphores,
                                        uint32_t signalSemaphoreCount,
                                        plume::RenderCommandFence* signalFence) {
+    (void)waitSemaphores;
+    (void)signalSemaphores;
     if (!queue_ || !commandLists || commandListCount == 0 ||
         waitSemaphoreCount != 0 || signalSemaphoreCount != 0 || signalFence) {
         return;
