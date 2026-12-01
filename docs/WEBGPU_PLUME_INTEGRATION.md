@@ -23,6 +23,8 @@ The current factory list contains Vulkan and, on Windows, D3D12. A browser
 implementation cannot simply be added as another factory yet: the existing
 function is tightly coupled to a native `RenderWindow`, native window
 initialization, native crash-retry logic, and the desktop swap-chain lifecycle.
+A prototype `plume_webgpu::Interface` now exists in `web/plume-webgpu`, but it
+is not yet constructed by this game-side factory.
 
 The web path needs a separate window/surface abstraction and a conditional
 factory branch. The native factory order and behavior must remain unchanged.
@@ -43,9 +45,11 @@ A WebGPU backend must implement the central interfaces, including:
 - `RenderCommandFence`, `RenderCommandSemaphore`, `RenderQueryPool`
 
 The game-side initialization immediately requests both DIRECT and COPY queues,
-fences, query pools, semaphores, and a swap chain. A backend that only implements
-the triangle draw path is therefore not enough to satisfy the existing
-`CreateHostDevice()` flow.
+fences, query pools, semaphores, and a swap chain. The current prototype can
+create a command queue and a canvas swap chain, and can submit buffer-copy
+command lists. It does not yet create fences, semaphores, query pools, graphics
+pipelines, framebuffers, or game draw commands, so it is not enough to satisfy
+the existing `CreateHostDevice()` flow.
 
 ## 3. Main compatibility gaps
 
@@ -60,24 +64,16 @@ the triangle draw path is therefore not enough to satisfy the existing
 | Swap chain | WebGPU canvas surfaces have browser-managed acquisition/presentation and resize behavior. This differs from plume's indexed swap-chain texture and acquire/present semaphore contract. |
 | Resource mapping | WebGPU buffer mapping has usage and asynchronous constraints that differ from unrestricted native mapped-memory expectations. Upload/readback paths need explicit staging and lifetime rules. |
 
-## 4. Recommended implementation sequence
+## 4. Implementation sequence and current progress
 
-1. Keep the current native renderer unchanged.
-2. Create a browser-only plume backend target in the plume source/submodule
-   (or a maintained fork of that submodule); do not add Emscripten flags to the
-   desktop backend.
-3. Implement and test a minimal backend vertical slice:
-   device, queue, buffer, shader, graphics pipeline, command list, canvas
-   surface, and present.
-4. Add textures, texture views, samplers, descriptor layouts/sets, depth,
-   barriers, and staging uploads.
-5. Add the synchronization/query behavior needed by the actual game renderer.
-6. Translate or regenerate the game's shader set as WGSL and audit every
-   shader feature.
-7. Only then add a web-specific renderer factory and browser window lifecycle
-   in `Video::CreateHostDevice()`.
-8. Audit the rest of the game renderer for unsupported capabilities before
-   attempting to boot a scene.
+1. Keep the current native renderer unchanged. (Done for this private experiment.)
+2. Prepare a browser-only plume source selection and RenderWindow patch. (Patch artifacts exist; they are not applied to the gitlink.)
+3. Implement the first backend vertical slice. (Partial: a RenderDevice/RenderInterface adapter, buffer creation, upload staging, buffer-copy command submission, and a canvas RenderSwapChain prototype now exist.)
+4. Add textures, texture views, samplers, descriptor layouts/sets, framebuffers, render passes, depth, and real barriers. (Not implemented.)
+5. Add synchronization/query behavior required by the game. (Not implemented; WebGPU async completion needs a plume-compatible design.)
+6. Translate or regenerate the game's shader set as WGSL and audit every shader feature. (Not implemented; native SPIR-V/DXIL binaries are not accepted by the current adapter.)
+7. Add a web-specific renderer factory and browser window lifecycle in Video::CreateHostDevice(). (Not implemented.)
+8. Audit the rest of the game renderer and browser platform layer before attempting to boot a scene. (Not implemented.)
 
 ## 5. Browser platform patch preparation
 
@@ -115,9 +111,16 @@ not yet possible without a coordinated submodule change.
 
 ## 6. Current status
 
-The isolated `web/wasm-smoke` experiment has a C++ WebGPU C-API resource probe,
-a minimal C++ canvas rendering experiment, and the compatibility-policy
-prototype described above. It still does not link plume or the UnleashedRecomp
-game target. No browser build or runtime result is claimed here.
-The first confirmed game-side factory boundary is documented above; the
-plume backend itself remains unimplemented.
+The private prototype under `web/plume-webgpu/` now includes:
+
+- A RenderInterface/RenderDevice adapter that borrows the browser's WebGPU instance, device, and queue.
+- WebGPU buffer creation, with staging uploads for plume UPLOAD heaps.
+- A limited command queue that records and submits buffer-to-buffer copies; unsupported draw/compute/render-pass operations cause submission to be rejected.
+- A canvas-backed RenderSwapChain prototype with surface texture acquisition, present, and resize.
+- Conservative texture-format mapping and a staged browser-only CMake source-selection patch.
+
+The remaining gaps are decisive: there are no usable graphics pipelines, shaders, descriptors, framebuffers, render-pass draws, native-to-WGSL shader translation, complete synchronization, or game factory wiring. The prototype cannot currently render an Unleashed scene or produce a playable browser build.
+
+The parent repository still stores plume as a gitlink. The patches and companion files have not been applied to the pinned plume submodule. No Emscripten compiler was available for a build check, and no browser execution is verified.
+
+The isolated `web/wasm-smoke` target remains separate from the actual game and plume backend.
