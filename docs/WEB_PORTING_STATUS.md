@@ -21,11 +21,12 @@ It is not an upstream contribution.
 - [x] Add a reusable C++ `CanvasSurface` helper for WebGPU surface configuration, resize, texture acquisition, presentation, and resource release; it is not yet a plume swapchain.
 - [x] Add a plume-type-aware texture-format mapping prototype for the pinned plume revision; unsupported formats are rejected instead of silently converted.
 - [x] Add a first concrete `plume::RenderBuffer` implementation prototype with WebGPU usage translation and staged uploads for `UPLOAD` heaps.
-- [x] Add a concrete `plume::RenderDevice` adapter and `RenderInterface` factory; `createBuffer()` and `createPool()` connect to the buffer wrapper.
-- [x] Update the staged plume CMake patch to select the browser entry, device, buffer, and format-mapping sources.
-- [ ] Implement a functional plume command queue and command list, including WebGPU render-pass recording and submission.
-- [ ] Implement WebGPU textures, views, pipelines, descriptors, framebuffers, and synchronization.
-- [ ] Connect the browser canvas surface to a plume `RenderSwapChain`.
+- [x] Add a concrete `plume::RenderDevice` adapter and `RenderInterface` factory; `createBuffer()`, `createPool()`, and `createCommandQueue()` connect to the prototypes.
+- [x] Add a limited `RenderCommandQueue`/`RenderCommandList` implementation that records and submits buffer-to-buffer copies through WebGPU; unsupported draw/compute/descriptor/barrier commands cause list submission to be rejected.
+- [x] Add a canvas-backed plume `RenderSwapChain` prototype with surface acquisition, presentation, and resize handling; WebGPU controls its internal image count and FIFO mode.
+- [x] Update the staged plume CMake patch to select the browser entry, device, command queue, swapchain, buffer, and format-mapping sources.
+- [ ] Complete command-list rendering and compute operations, including WebGPU render-pass recording, graphics/compute pipelines, and submission.
+- [ ] Implement WebGPU textures, descriptors, framebuffers, and synchronization.
 - [ ] Replace platform-specific startup, filesystem, input, audio, and windowing code.
 - [ ] Implement a browser graphics backend for the actual game renderer (the current WebGPU triangle is only a standalone diagnostic).
 - [ ] Validate a minimal boot path using legally obtained game data supplied by the user.
