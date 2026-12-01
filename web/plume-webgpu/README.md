@@ -12,17 +12,16 @@ This directory contains a staged backend prototype and patches for the pinned pl
 - plume_webgpu.h/.cpp exposes createInterface(WGPUInstance, WGPUDevice, WGPUQueue). These handles are borrowed; the browser host must keep them alive.
 - plume_webgpu_device.h/.cpp provides a concrete RenderDevice adapter. createBuffer(), createPool(), and createCommandQueue() are connected.
 - plume_buffer.h/.cpp creates WebGPU buffers and supports UPLOAD through CPU staging plus queueWriteBuffer. Only supported heap and usage combinations are accepted.
-- plume_command_queue.h/.cpp records command buffers and submits buffer-to-buffer copies. Draw, dispatch, render-pass, pipeline binding, descriptor, texture, barrier, and advanced operations still mark the list unsupported; the queue refuses to submit it.
-- plume_swapchain.h/.cpp creates a canvas WGPUSurface, acquires one surface texture, presents it, and handles canvas resize. The browser controls actual image buffering and uses FIFO presentation.
+- plume_command_queue.h/.cpp records WebGPU command buffers, render passes, graphics-pipeline binding, vertex/index-buffer binding, non-indexed and indexed draw calls, color clears, viewport/scissor state, and buffer-to-buffer copies. Compute, descriptors, depth/stencil, texture copies, barriers, and advanced operations remain unsupported.
+- plume_swapchain.h/.cpp creates a canvas WGPUSurface and uses a stable plume texture wrapper whose native WGPU surface texture is refreshed on every acquire. Framebuffers create a fresh texture view for each render pass, then the surface image is presented and released.
 - plume_format_mapping.h/.cpp maps a conservative subset of plume texture formats to WebGPU formats; unsupported formats are rejected.
-- plume_shader.h/.cpp adds an explicit WGSL-only RenderShader wrapper factory; WGSL is not confused with plume's UNKNOWN/DXIL/SPIR-V/Metal formats.
-- plume_pipeline.h/.cpp adds restricted graphics-pipeline creation for WGSL `vs_main`/`fs_main`, one color target, supported float vertex formats, and per-vertex input slots. Unsupported states are rejected.
+- plume_pipeline.h/.cpp adds restricted graphics-pipeline creation for WGSL `vs_main`/`fs_main`, one color target, supported float vertex formats, and contiguous per-vertex input slots. Unsupported states are rejected.
 - plume_shader.h/.cpp adds an explicit WGSL-only RenderShader wrapper factory. It is deliberately separate from RenderDevice::createShader(), because the pinned plume shader-format enum has no WGSL value; existing UNKNOWN/DXIL/SPIR-V/Metal formats are not misinterpreted.
 - shaders/basic_vertex_color.wgsl is the minimal vertex-color shader source for the first pipeline test.
 
 ## Explicit limitations
 
-This is not a playable browser port. The swapchain is not connected to a working plume framebuffer or graphics pipeline. Device texture creation, descriptors, general plume-native shader creation, samplers, compute pipelines, fences, semaphores, and query pools are unsupported. The restricted graphics-pipeline factory does not yet enable plume command-list drawing. The standalone C++ canvas smoke test is separate from this plume adapter. The command queue only submits supported buffer-copy lists. Synchronous plume waits and some native memory semantics do not map directly to WebGPU.
+This is not a playable browser port. The first graphics path is deliberately narrow: one acquired canvas color target, WGSL shaders with fixed `vs_main`/`fs_main` entry points, no pipeline layout or bind groups, no blend/depth/stencil state, and float vertex attributes with contiguous per-vertex slots. Color clearing, viewport/scissor, indexed and non-indexed draws are wired for that slice. Device-owned texture creation, descriptors, normal plume shader-format creation, samplers, compute/raytracing, depth/stencil, texture copies, barriers, fences, semaphores, and query pools are unsupported. The standalone C++ canvas smoke test is separate from this plume adapter. Synchronous plume waits and some native memory semantics do not map directly to WebGPU.
 
 The browser renderer has not been connected to the game's Video::CreateHostDevice() startup path. No game data is loaded, and no playable WebAssembly build exists.
 
@@ -59,6 +58,6 @@ The CMake patch is only a source-selection scaffold. The new CI workflow is inte
 ## Verification status
 
 - Emscripten 3.1.64 WebGPU header enum and selected C function signatures were inspected for the format, buffer, command submission, and surface paths.
-- No Emscripten compiler is available in the current working environment, so these sources have not been compiled.
+- The Emscripten 3.1.64 WebGPU C header was checked for the render-pass, buffer-binding, draw, and pipeline API signatures used by this slice.
+- The GitHub Actions workflow compiles the staged plume adapter against the pinned plume revision; check its latest run for the actual compiler result.
 - No browser runtime or game boot has been verified.
-- The GitHub commit currently has no reported status checks; this is not evidence of a passing CI run.
