@@ -201,7 +201,7 @@ void CommandList::setIndexBuffer(const plume::RenderIndexBufferView* view) {
     } else {
         rejectUnsupported(); return;
     }
-    if (!buffer || view->size == 0 || (view->buffer.offset % stride) != 0 ||
+    if (!buffer || !buffer->supportsIndexUsage() || view->size == 0 || (view->buffer.offset % stride) != 0 ||
         (view->size % stride) != 0 ||
         view->buffer.offset > buffer->size() ||
         view->size > buffer->size() - view->buffer.offset) {
@@ -228,7 +228,7 @@ void CommandList::setVertexBuffers(uint32_t startSlot,
     for (uint32_t i = 0; i < viewCount; ++i) {
         const auto* buffer = dynamic_cast<const Buffer*>(views[i].buffer.ref);
         const uint32_t slot = inputSlots ? inputSlots[i].index : startSlot + i;
-        if (!buffer || slot >= 8 || views[i].size == 0 ||
+        if (!buffer || !buffer->supportsVertexUsage() || slot >= 8 || views[i].size == 0 ||
             (inputSlots && inputSlots[i].classification !=
                 plume::RenderInputSlotClassification::PER_VERTEX_DATA) ||
             views[i].buffer.offset > buffer->size() ||
