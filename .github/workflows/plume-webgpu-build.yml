@@ -1,0 +1,51 @@
+name: plume WebGPU adapter compile check
+
+on:
+  push:
+    branches: [web-port-experiment]
+    paths:
+      - "web/plume-webgpu/**"
+      - ".github/workflows/plume-webgpu-build.yml"
+  pull_request:
+    paths:
+      - "web/plume-webgpu/**"
+      - ".github/workflows/plume-webgpu-build.yml"
+  workflow_dispatch:
+
+jobs:
+  compile-plume-webgpu:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out experiment
+        uses: actions/checkout@v4
+
+      - name: Set up Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.64
+
+      - name: Fetch pinned plume source
+        run: |
+          git clone https://github.com/renderbag/plume.git /tmp/plume
+          git -C /tmp/plume checkout 11926860e878e68626ea99ec88562ce2b8badc4f
+
+      - name: Stage WebGPU adapter files
+        run: |
+          cp web/plume-webgpu/plume_webgpu.* /tmp/plume/
+          cp web/plume-webgpu/plume_webgpu_device.* /tmp/plume/
+          cp web/plume-webgpu/plume_command_queue.* /tmp/plume/
+          cp web/plume-webgpu/plume_swapchain.* /tmp/plume/
+          cp web/plume-webgpu/plume_buffer.* /tmp/plume/
+          cp web/plume-webgpu/plume_format_mapping.* /tmp/plume/
+          cp web/plume-webgpu/plume_shader.* /tmp/plume/
+          cp web/plume-webgpu/plume_pipeline.* /tmp/plume/
+          git -C /tmp/plume apply --check "$GITHUB_WORKSPACE/web/plume-webgpu/patches/0001-emscripten-render-window.patch"
+          git -C /tmp/plume apply "$GITHUB_WORKSPACE/web/plume-webgpu/patches/0001-emscripten-render-window.patch"
+          git -C /tmp/plume apply --check "$GITHUB_WORKSPACE/web/plume-webgpu/patches/0002-emscripten-cmake-backend.patch"
+          git -C /tmp/plume apply "$GITHUB_WORKSPACE/web/plume-webgpu/patches/0002-emscripten-cmake-backend.patch"
+
+      - name: Configure plume WebGPU library
+        run: emcmake cmake -S /tmp/plume -B /tmp/plume-build -DSDL_VULKAN_ENABLED=OFF -DPLUME_BUILD_EXAMPLES=OFF
+
+      - name: Compile plume WebGPU library
+        run: cmake --build /tmp/plume-build --parallel 2
