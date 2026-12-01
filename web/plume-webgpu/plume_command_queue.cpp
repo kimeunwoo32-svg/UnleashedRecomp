@@ -62,10 +62,11 @@ void CommandList::rejectUnsupported() {
     invalid_ = true;
 }
 
-void CommandList::barriers(plume::RenderBarrierStages, const plume::RenderBufferBarrier*,
-                           uint32_t bufferCount, const plume::RenderTextureBarrier*,
-                           uint32_t textureCount) {
-    if (bufferCount != 0 || textureCount != 0) rejectUnsupported();
+void CommandList::barriers(plume::RenderBarrierStages,
+                           const plume::RenderBufferBarrier*, uint32_t,
+                           const plume::RenderTextureBarrier*, uint32_t) {
+    // WebGPU performs resource hazard tracking and layout transitions
+    // implicitly; explicit plume barriers have no direct WebGPU command.
 }
 void CommandList::dispatch(uint32_t, uint32_t, uint32_t) { rejectUnsupported(); }
 void CommandList::traceRays(uint32_t, uint32_t, uint32_t, plume::RenderBufferReference,
@@ -373,8 +374,12 @@ void CommandList::buildTopLevelAS(const plume::RenderAccelerationStructure*,
                                   plume::RenderBufferReference, plume::RenderBufferReference,
                                   const plume::RenderTopLevelASBuildInfo&) { rejectUnsupported(); }
 void CommandList::discardTexture(const plume::RenderTexture*) { rejectUnsupported(); }
-void CommandList::resetQueryPool(const plume::RenderQueryPool*, uint32_t, uint32_t) { rejectUnsupported(); }
-void CommandList::writeTimestamp(const plume::RenderQueryPool*, uint32_t) { rejectUnsupported(); }
+void CommandList::resetQueryPool(const plume::RenderQueryPool*, uint32_t, uint32_t) {
+    // Timestamp queries are optional and are not required for rendering.
+}
+void CommandList::writeTimestamp(const plume::RenderQueryPool*, uint32_t) {
+    // No timestamp query feature is requested by this adapter yet.
+}
 
 bool CommandList::ready() const {
     return !invalid_ && !recording_ && commandBuffer_ != nullptr;
@@ -406,10 +411,14 @@ void CommandQueue::executeCommandLists(const plume::RenderCommandList** commandL
                                        plume::RenderCommandSemaphore** signalSemaphores,
                                        uint32_t signalSemaphoreCount,
                                        plume::RenderCommandFence* signalFence) {
+    // All plume queues currently target the same WGPUQueue, whose submission
+    // order provides the ordering represented by these logical sync objects.
     (void)waitSemaphores;
     (void)signalSemaphores;
-    if (!queue_ || !commandLists || commandListCount == 0 ||
-        waitSemaphoreCount != 0 || signalSemaphoreCount != 0 || signalFence) {
+    (void)waitSemaphoreCount;
+    (void)signalSemaphoreCount;
+    (void)signalFence;
+    if (!queue_ || !commandLists || commandListCount == 0) {
         return;
     }
 
