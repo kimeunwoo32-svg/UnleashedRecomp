@@ -7,24 +7,16 @@ This patch is intended for the plume submodule/fork. It is not applied to the
 gitlink in this repository.
 
 diff --git a/plume_render_interface_types.h b/plume_render_interface_types.h
-index 0000000..0000000 100644
 --- a/plume_render_interface_types.h
 +++ b/plume_render_interface_types.h
-@@ -18,6 +18,8 @@
- #include <cstdint>
- 
- #if defined(_WIN64)
- #include <Windows.h>
+@@
  #elif defined(__ANDROID__)
  #include "android/native_window.h"
 +#elif defined(__EMSCRIPTEN__)
-+// Browser canvas handles are represented by a selector and pixel dimensions.
++// No native window headers are needed: RenderWindow carries a canvas selector.
  #elif defined(__linux__)
  #include "X11/Xlib.h"
- #undef None
-@@ -34,6 +36,18 @@ namespace plume {
-     // Native HWND handle to the target window.
-     typedef HWND RenderWindow;
+@@
  #elif defined(__ANDROID__)
      typedef ANativeWindow* RenderWindow;
 +#elif defined(__EMSCRIPTEN__)
@@ -41,4 +33,3 @@ index 0000000..0000000 100644
 +    };
  #elif defined(SDL_VULKAN_ENABLED)
      typedef SDL_Window *RenderWindow;
- #elif defined(__linux__)
