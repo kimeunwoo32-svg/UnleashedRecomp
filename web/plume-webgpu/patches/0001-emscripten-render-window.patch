@@ -22,7 +22,7 @@ index 0000000..0000000 100644
  #elif defined(__linux__)
  #include "X11/Xlib.h"
  #undef None
-@@ -34,6 +36,15 @@ namespace plume {
+@@ -34,6 +36,18 @@ namespace plume {
      // Native HWND handle to the target window.
      typedef HWND RenderWindow;
  #elif defined(__ANDROID__)
