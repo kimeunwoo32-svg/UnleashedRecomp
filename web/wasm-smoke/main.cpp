@@ -4,6 +4,7 @@
 
 extern "C" const char* run_webgpu_cpp_probe();
 extern "C" const char* run_webgpu_cpp_canvas_renderer();
+namespace plume_webgpu { const char* runCompatibilitySelfTest(); }
 
 EM_JS(void, show_status, (const char* message), {
     const output = document.getElementById("wasm-status");
