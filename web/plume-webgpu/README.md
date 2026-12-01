@@ -78,3 +78,24 @@ The mapping prototype includes the pinned plume type header and is not part
 of the standalone smoke-test target. It will become part of the plume backend
 source list only after the submodule integration patch is authored and
 validated.
+
+
+## Buffer interface prototype
+
+- `plume_buffer.h/.cpp` adds a first concrete `plume::RenderBuffer`
+  implementation for the pinned plume interface.
+- GPU buffers translate plume VERTEX, INDEX, STORAGE/UNORDERED_ACCESS,
+  and CONSTANT flags to WebGPU usages, with COPY_SRC/COPY_DST for transfers.
+- UPLOAD heaps use a CPU staging vector and `wgpuQueueWriteBuffer` on
+  `unmap()`. The upload range is honored when it is 4-byte aligned.
+- DEFAULT heaps can be created but are not synchronously CPU-mappable.
+- READBACK, GPU_UPLOAD, formatted buffer views, acceleration-structure
+  buffers, shader-binding-table buffers, and GPU device addresses are
+  explicitly unsupported in this first slice. WebGPU mapping is asynchronous,
+  so plume's synchronous `map()` contract cannot safely expose readback data.
+- Device and queue handles are borrowed; each created WGPUBuffer is owned and
+  destroyed by the wrapper.
+
+The code is a backend prototype only: it is not yet added to the plume
+submodule's source list, has not been compiled with Emscripten, and is not
+connected to `RenderDevice::createBuffer()`.
