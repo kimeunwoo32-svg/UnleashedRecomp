@@ -79,10 +79,32 @@ the triangle draw path is therefore not enough to satisfy the existing
 8. Audit the rest of the game renderer for unsupported capabilities before
    attempting to boot a scene.
 
-## 5. Current status
+## 5. First compatibility-layer prototype
 
-The isolated `web/wasm-smoke` experiment has a C++ WebGPU C-API resource probe
-and a minimal C++ canvas rendering experiment. Neither links plume or the
-UnleashedRecomp game target. No browser build or runtime result is claimed here.
+The isolated smoke target now contains `plume_webgpu_compat.h/.cpp`. This is
+an initial adapter-policy slice, not an implementation of `plume::RenderDevice`.
+
+It currently:
+
+- Maps a conservative set of common color/depth formats to WebGPU formats.
+- Explicitly rejects formats with no direct WebGPU equivalent in this subset
+  (including three-channel 32-bit float textures and D16 depth).
+- Maps a limited set of buffer intents to WebGPU usage flags.
+- Rejects mapping combinations that violate WebGPU's MAP_READ/MAP_WRITE usage
+  restrictions.
+- Advertises a conservative capability policy: no ray tracing, device
+  addresses, descriptor indexing, or native-style binary semaphores.
+
+The format vocabulary is intentionally separate from plume's public enum for
+now. The pinned plume header has no Emscripten `RenderWindow` definition, so
+including the full plume interface in the current Emscripten smoke target is
+not yet possible without a coordinated submodule change.
+
+## 6. Current status
+
+The isolated `web/wasm-smoke` experiment has a C++ WebGPU C-API resource probe,
+a minimal C++ canvas rendering experiment, and the compatibility-policy
+prototype described above. It still does not link plume or the UnleashedRecomp
+game target. No browser build or runtime result is claimed here.
 The first confirmed game-side factory boundary is documented above; the
 plume backend itself remains unimplemented.
