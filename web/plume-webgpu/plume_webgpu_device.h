@@ -11,8 +11,9 @@
 
 namespace plume_webgpu {
 
-// Narrow first device adapter: real buffer creation is supported; all
-// pipeline, texture, synchronization, and command-recording paths fail closed.
+// Browser device adapter. Buffers, buffer-copy command submission, and a
+// canvas surface swapchain are implemented; unsupported rendering operations
+// fail closed instead of silently issuing incomplete GPU work.
 class Device final : public plume::RenderDevice {
 public:
     Device(WGPUInstance instance, WGPUDevice device, WGPUQueue queue);
