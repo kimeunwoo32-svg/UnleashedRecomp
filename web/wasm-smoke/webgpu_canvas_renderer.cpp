@@ -157,6 +157,7 @@ extern "C" const char* run_webgpu_cpp_canvas_renderer() {
 
     WGPURenderPassColorAttachment colorAttachment{};
     colorAttachment.view = view;
+    colorAttachment.depthSlice = WGPU_DEPTH_SLICE_UNDEFINED;
     colorAttachment.loadOp = WGPULoadOp_Clear;
     colorAttachment.storeOp = WGPUStoreOp_Store;
     colorAttachment.clearValue = { 0.025, 0.04, 0.075, 1.0 };
