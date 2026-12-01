@@ -12,13 +12,14 @@ namespace plume_webgpu {
 
 class SurfaceTexture final : public plume::RenderTexture {
 public:
-    explicit SurfaceTexture(WGPUTexture texture) : texture_(texture) {}
+    SurfaceTexture(WGPUTexture texture, plume::RenderFormat format) : texture_(texture), format_(format) {}
     ~SurfaceTexture() override;
     std::unique_ptr<plume::RenderTextureView>
         createTextureView(const plume::RenderTextureViewDesc& desc) const override;
     void setName(const std::string& name) override;
 private:
     WGPUTexture texture_ = nullptr; // Owned surface acquisition.
+    plume::RenderFormat format_ = plume::RenderFormat::UNKNOWN;
 };
 
 class SwapChain final : public plume::RenderSwapChain {
