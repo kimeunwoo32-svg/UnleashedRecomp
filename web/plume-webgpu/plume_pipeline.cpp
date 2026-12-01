@@ -24,9 +24,7 @@ bool mapTopology(plume::RenderPrimitiveTopology source, WGPUPrimitiveTopology& r
     switch (source) {
     case plume::RenderPrimitiveTopology::POINT_LIST: result = WGPUPrimitiveTopology_PointList; return true;
     case plume::RenderPrimitiveTopology::LINE_LIST: result = WGPUPrimitiveTopology_LineList; return true;
-    case plume::RenderPrimitiveTopology::LINE_STRIP: result = WGPUPrimitiveTopology_LineStrip; return true;
     case plume::RenderPrimitiveTopology::TRIANGLE_LIST: result = WGPUPrimitiveTopology_TriangleList; return true;
-    case plume::RenderPrimitiveTopology::TRIANGLE_STRIP: result = WGPUPrimitiveTopology_TriangleStrip; return true;
     default: return false;
     }
 }
@@ -59,6 +57,9 @@ std::unique_ptr<plume::RenderPipeline> createGraphicsPipeline(
         !desc.inputElements || desc.inputElementsCount == 0 ||
         desc.depthEnabled || desc.stencilEnabled || desc.depthTargetFormat != plume::RenderFormat::UNKNOWN ||
         desc.logicOpEnabled || desc.alphaToCoverageEnabled ||
+        desc.multisampling.sampleLocationsEnabled || desc.specConstantsCount != 0 ||
+        desc.renderTargetBlend[0].blendEnabled ||
+        (desc.renderTargetBlend[0].renderTargetWriteMask & ~uint8_t(0x0F)) != 0 ||
         desc.multisampling.sampleCount != plume::RenderSampleCount::COUNT_1) {
         return nullptr;
     }
@@ -90,7 +91,8 @@ std::unique_ptr<plume::RenderPipeline> createGraphicsPipeline(
     buffers.reserve(desc.inputSlotsCount);
     for (uint32_t i = 0; i < desc.inputSlotsCount; ++i) {
         const auto& slot = desc.inputSlots[i];
-        if (slot.classification != plume::RenderInputSlotClassification::PER_VERTEX_DATA ||
+        if (slot.index != i ||
+            slot.classification != plume::RenderInputSlotClassification::PER_VERTEX_DATA ||
             slot.stride == 0) return nullptr;
         WGPUVertexBufferLayout layout{};
         layout.arrayStride = slot.stride;
@@ -132,7 +134,8 @@ std::unique_ptr<plume::RenderPipeline> createGraphicsPipeline(
 
     WGPUColorTargetState colorTarget{};
     colorTarget.format = targetFormat;
-    colorTarget.writeMask = WGPUColorWriteMask_All;
+    colorTarget.writeMask = static_cast<WGPUColorWriteMaskFlags>(
+        desc.renderTargetBlend[0].renderTargetWriteMask);
     WGPUFragmentState fragmentState{};
     fragmentState.module = pixelShader->handle();
     fragmentState.entryPoint = "fs_main";
