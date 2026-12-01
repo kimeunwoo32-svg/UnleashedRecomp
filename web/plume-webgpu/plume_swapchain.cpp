@@ -162,7 +162,10 @@ bool SwapChain::configure(uint32_t width, uint32_t height) {
 bool SwapChain::present(uint32_t textureIndex,
                         plume::RenderCommandSemaphore**,
                         uint32_t waitSemaphoreCount) {
-    if (textureIndex != 0 || waitSemaphoreCount != 0 || !surface_ ||
+    // Queue submissions and presentation share the browser's single WGPUQueue;
+    // its FIFO ordering replaces native wait-semaphore chaining here.
+    (void)waitSemaphoreCount;
+    if (textureIndex != 0 || !surface_ ||
         !surfaceTexture_ || !surfaceTexture_->hasAcquiredTexture()) {
         return false;
     }
@@ -215,8 +218,11 @@ uint32_t SwapChain::getTextureCount() const { return 1; }
 
 bool SwapChain::acquireTexture(plume::RenderCommandSemaphore* signalSemaphore,
                                uint32_t* textureIndex) {
+    // Surface acquisition is synchronous; the adapter's logical semaphore
+    // is only a plume-side ordering token.
+    (void)signalSemaphore;
     if (!surface_ || !surfaceTexture_ ||
-        surfaceTexture_->hasAcquiredTexture() || !textureIndex || signalSemaphore) return false;
+        surfaceTexture_->hasAcquiredTexture() || !textureIndex) return false;
 
     WGPUSurfaceTexture current{};
     wgpuSurfaceGetCurrentTexture(surface_, &current);
