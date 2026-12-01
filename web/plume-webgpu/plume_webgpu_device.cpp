@@ -1,6 +1,7 @@
 #include "plume_webgpu_device.h"
 #include "plume_command_queue.h"
 #include "plume_swapchain.h"
+#include "plume_pipeline.h"
 
 #include <utility>
 
@@ -36,7 +37,9 @@ std::unique_ptr<plume::RenderDescriptorSet> Device::createDescriptorSet(const pl
 std::unique_ptr<plume::RenderShader> Device::createShader(const void*, uint64_t, const char*, plume::RenderShaderFormat) { return nullptr; }
 std::unique_ptr<plume::RenderSampler> Device::createSampler(const plume::RenderSamplerDesc&) { return nullptr; }
 std::unique_ptr<plume::RenderPipeline> Device::createComputePipeline(const plume::RenderComputePipelineDesc&) { return nullptr; }
-std::unique_ptr<plume::RenderPipeline> Device::createGraphicsPipeline(const plume::RenderGraphicsPipelineDesc&) { return nullptr; }
+std::unique_ptr<plume::RenderPipeline> Device::createGraphicsPipeline(const plume::RenderGraphicsPipelineDesc& desc) {
+    return plume_webgpu::createGraphicsPipeline(device_, desc);
+}
 std::unique_ptr<plume::RenderPipeline> Device::createRaytracingPipeline(const plume::RenderRaytracingPipelineDesc&, const plume::RenderPipeline*) { return nullptr; }
 std::unique_ptr<plume::RenderCommandQueue> Device::createCommandQueue(plume::RenderCommandListType) {
     if (!instance_ || !device_ || !queue_) return nullptr;
