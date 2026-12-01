@@ -12,12 +12,14 @@ builds `plume_vulkan.cpp`, adds `plume_metal.cpp` on Apple, and adds
 branch. The current repository's `thirdparty/CMakeLists.txt` adds this plume
 submodule directly to the native dependency graph.
 
-The standalone diagnostic in `web/wasm-smoke/shell.html` now exercises a small
-WebGPU resource path: WGSL, vertex and index buffers, a uniform bind group,
-a depth texture, and an indexed draw. It is still a hand-written browser test,
-not a plume backend test, and cannot be used as evidence that the game's
-renderer is browser-compatible. Its execution in a real browser remains to be
-verified.
+The smoke test now has two independent WebGPU probes. The browser shell's
+JavaScript diagnostic exercises WGSL, vertex/index buffers, a uniform bind
+group, a depth texture, and an indexed draw. Separately, `webgpu_probe.cpp`
+uses Emscripten's WebGPU C API from C++ to obtain the browser device/queue,
+create vertex/index/uniform buffers, and upload data. The C++ probe does not
+yet create a render pipeline or present a frame. Neither probe is a plume
+backend test, and neither proves that the game's renderer is browser-compatible.
+Execution in a real browser and the Emscripten CI build still need verification.
 
 ## Existing abstraction: useful, but not sufficient
 
