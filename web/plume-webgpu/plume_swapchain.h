@@ -12,14 +12,17 @@ namespace plume_webgpu {
 
 class SurfaceTexture final : public plume::RenderTexture {
 public:
-    SurfaceTexture(WGPUTexture texture, plume::RenderFormat format,
-                   uint32_t width, uint32_t height)
-        : texture_(texture), format_(format), width_(width), height_(height) {}
+    SurfaceTexture(plume::RenderFormat format, uint32_t width, uint32_t height)
+        : format_(format), width_(width), height_(height) {}
     ~SurfaceTexture() override;
     std::unique_ptr<plume::RenderTextureView>
         createTextureView(const plume::RenderTextureViewDesc& desc) const override;
     void setName(const std::string& name) override;
     WGPUTextureView createRenderAttachmentView() const;
+    void setAcquiredTexture(WGPUTexture texture);
+    void releaseAcquiredTexture();
+    void setExtent(uint32_t width, uint32_t height) { width_ = width; height_ = height; }
+    bool hasAcquiredTexture() const { return texture_ != nullptr; }
     uint32_t width() const { return width_; }
     uint32_t height() const { return height_; }
 private:
@@ -32,15 +35,13 @@ private:
 class Framebuffer final : public plume::RenderFramebuffer {
 public:
     explicit Framebuffer(const SurfaceTexture& texture);
-    ~Framebuffer() override;
-    uint32_t getWidth() const override { return width_; }
-    uint32_t getHeight() const override { return height_; }
-    WGPUTextureView colorView() const { return colorView_; }
-    bool isValid() const { return colorView_ != nullptr; }
+    ~Framebuffer() override = default;
+    uint32_t getWidth() const override { return texture_ ? texture_->width() : 0; }
+    uint32_t getHeight() const override { return texture_ ? texture_->height() : 0; }
+    WGPUTextureView createColorView() const;
+    bool isValid() const { return texture_ != nullptr; }
 private:
-    WGPUTextureView colorView_ = nullptr;
-    uint32_t width_ = 0;
-    uint32_t height_ = 0;
+    const SurfaceTexture* texture_ = nullptr;
 };
 
 std::unique_ptr<plume::RenderFramebuffer> createFramebuffer(
@@ -83,7 +84,7 @@ private:
     uint32_t width_ = 0;
     uint32_t height_ = 0;
     bool vsyncEnabled_ = true;
-    std::unique_ptr<SurfaceTexture> acquired_;
+    std::unique_ptr<SurfaceTexture> surfaceTexture_;
 };
 
 } // namespace plume_webgpu
