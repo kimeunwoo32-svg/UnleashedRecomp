@@ -31,7 +31,7 @@ The browser renderer has not been connected to the game's Video::CreateHostDevic
 - patches/0001-emscripten-render-window.patch adds a browser RenderWindow carrying the canvas selector and dimensions.
 - patches/0002-emscripten-cmake-backend.patch selects the browser backend source files and Emscripten WebGPU compile/link flags while keeping the native source selection intact.
 
-Both patches are staged only. They have not been applied to the plume gitlink and have not been build-tested.
+Both patches are staged only. They have not been applied to the plume gitlink. The `plume WebGPU adapter compile check` GitHub Actions workflow now applies them to a clean checkout of the pinned plume revision and attempts an Emscripten library build; its result must be checked before treating the adapter as compile-ready.
 
 ## Applying to a separate plume working copy
 
@@ -54,7 +54,7 @@ git apply /path/to/0001-emscripten-render-window.patch
 git apply /path/to/0002-emscripten-cmake-backend.patch
 ```
 
-The CMake patch is only a source-selection scaffold. Emscripten compilation is still required to discover toolchain/header/API issues, followed by browser runtime validation.
+The CMake patch is only a source-selection scaffold. The new CI workflow is intended to discover patch, toolchain, header, and API issues. A successful library compile would still not verify browser rendering or game startup.
 
 ## Verification status
 
