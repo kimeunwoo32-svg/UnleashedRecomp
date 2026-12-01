@@ -128,7 +128,8 @@ std::unique_ptr<plume::RenderPipeline> createGraphicsPipeline(
 
     WGPUVertexState vertexState{};
     vertexState.module = vertexShader->handle();
-    vertexState.entryPoint = "vs_main";
+    vertexState.entryPoint = vertexShader->entryPointName().empty()
+        ? "vs_main" : vertexShader->entryPointName().c_str();
     vertexState.bufferCount = static_cast<uint32_t>(buffers.size());
     vertexState.buffers = buffers.data();
 
@@ -138,7 +139,8 @@ std::unique_ptr<plume::RenderPipeline> createGraphicsPipeline(
         desc.renderTargetBlend[0].renderTargetWriteMask);
     WGPUFragmentState fragmentState{};
     fragmentState.module = pixelShader->handle();
-    fragmentState.entryPoint = "fs_main";
+    fragmentState.entryPoint = pixelShader->entryPointName().empty()
+        ? "fs_main" : pixelShader->entryPointName().c_str();
     fragmentState.targetCount = 1;
     fragmentState.targets = &colorTarget;
 
