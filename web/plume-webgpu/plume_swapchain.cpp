@@ -44,7 +44,8 @@ SurfaceTexture::createTextureView(const plume::RenderTextureViewDesc& desc) cons
         return nullptr;
     }
     WGPUTextureView view = wgpuTextureCreateView(texture_, nullptr);
-    return view ? std::make_unique<SurfaceTextureView>(view) : nullptr;
+    if (!view) return nullptr;
+    return std::make_unique<SurfaceTextureView>(view);
 }
 
 void SurfaceTexture::setName(const std::string&) {
