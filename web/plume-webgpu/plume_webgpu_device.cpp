@@ -1,4 +1,5 @@
 #include "plume_webgpu_device.h"
+#include "plume_command_queue.h"
 
 namespace plume_webgpu {
 namespace {
@@ -34,7 +35,9 @@ std::unique_ptr<plume::RenderSampler> Device::createSampler(const plume::RenderS
 std::unique_ptr<plume::RenderPipeline> Device::createComputePipeline(const plume::RenderComputePipelineDesc&) { return nullptr; }
 std::unique_ptr<plume::RenderPipeline> Device::createGraphicsPipeline(const plume::RenderGraphicsPipelineDesc&) { return nullptr; }
 std::unique_ptr<plume::RenderPipeline> Device::createRaytracingPipeline(const plume::RenderRaytracingPipelineDesc&, const plume::RenderPipeline*) { return nullptr; }
-std::unique_ptr<plume::RenderCommandQueue> Device::createCommandQueue(plume::RenderCommandListType) { return nullptr; }
+std::unique_ptr<plume::RenderCommandQueue> Device::createCommandQueue(plume::RenderCommandListType) {
+    return device_ && queue_ ? std::make_unique<CommandQueue>(device_, queue_) : nullptr;
+}
 
 std::unique_ptr<plume::RenderBuffer> Device::createBuffer(const plume::RenderBufferDesc& desc) {
     return Buffer::create(device_, queue_, desc);
