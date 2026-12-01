@@ -6,7 +6,8 @@ targets and is not a playable game build.
 ## What it checks
 
 - A small C++20 program compiled to WebAssembly and running an Emscripten main loop.
-- A user-triggered WebGPU test that compiles a WGSL shader and draws a triangle.
+- A C++ WebGPU C-API probe that obtains the Emscripten browser device and queue, creates vertex/index/uniform buffers, and uploads test data.
+- A separate user-triggered JavaScript WebGPU test that compiles a WGSL shader and draws a triangle.
 - Browser keyboard and Gamepad API event detection in the page shell.
 - Arrow-key state passed from JavaScript into the C++ WebAssembly main loop through an `EM_JS` bridge.
 
@@ -27,9 +28,11 @@ python3 -m http.server 8000
 Open `http://localhost:8000/build/web-smoke/index.html`.
 
 WebGPU requires a supported browser, GPU, and secure context (localhost is treated
-as secure by modern browsers). The WebGPU triangle test is independent of the
-WebAssembly frame counter. The C++ status line also reports the four arrow-key
-bits received from the browser; this is an input-bridge test, not game controls.
+as secure by modern browsers). The JavaScript WebGPU triangle test is independent of the
+WebAssembly frame counter. The C++ WebGPU probe exercises resource creation and
+queue uploads, but does not yet create a render pipeline or present a frame.
+The C++ status line also reports the four arrow-key bits received from the
+browser; this is an input-bridge test, not game controls.
 
 ## Automated build
 
