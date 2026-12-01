@@ -17,6 +17,7 @@ It is not an upstream contribution.
 - [x] Map the native source groups, desktop-only dependencies, shader build steps, and proposed browser platform boundaries in `docs/WEB_PORTING_ARCHITECTURE.md`.
 - [x] Inspect the exact pinned plume submodule revision and document the WebGPU backend gap in `docs/WEBGPU_BACKEND_FEASIBILITY.md`.
 - [x] Map the existing game-side renderer factory boundary in `Video::CreateHostDevice()` and document the pinned plume API gaps and staged WebGPU backend plan in `docs/WEBGPU_PLUME_INTEGRATION.md`.
+- [x] Add an isolated plume/WebGPU compatibility-policy prototype for common formats, buffer usages, and conservative unsupported-feature flags; it is not yet connected to `plume::RenderDevice`.
 - [ ] Replace platform-specific startup, filesystem, input, audio, and windowing code.
 - [ ] Implement a browser graphics backend for the actual game renderer (the current WebGPU triangle is only a standalone diagnostic).
 - [ ] Validate a minimal boot path using legally obtained game data supplied by the user.
