@@ -53,7 +53,7 @@ void SurfaceTexture::setName(const std::string&) {
 
 SwapChain::SwapChain(WGPUInstance instance, WGPUDevice device,
                      plume::RenderWindow window, plume::RenderFormat format)
-    : instance_(instance), device_(device), window_(std::move(window)) {
+    : instance_(instance), device_(device), window_(std::move(window)), plumeFormat_(format) {
     if (!instance_ || !device_ ||
         !toWebGPUTextureFormat(format, format_) ||
         (format_ != WGPUTextureFormat_BGRA8Unorm &&
@@ -181,7 +181,7 @@ bool SwapChain::acquireTexture(plume::RenderCommandSemaphore* signalSemaphore,
         return false;
     }
 
-    acquired_ = std::make_unique<SurfaceTexture>(current.texture, fromFormat_);
+    acquired_ = std::make_unique<SurfaceTexture>(current.texture, plumeFormat_);
     *textureIndex = 0;
     return true;
 }
