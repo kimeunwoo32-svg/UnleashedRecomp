@@ -11,28 +11,20 @@ extern "C" const char* run_webgpu_cpp_canvas_renderer() {
     static bool initialized = false;
 
     WGPUDevice device = emscripten_webgpu_get_device();
-    if (device == nullptr) {
-        return "C++ canvas renderer: Emscripten did not provide a WebGPU device.";
-    }
+    if (!device) return "C++ canvas renderer: Emscripten did not provide a WebGPU device.";
 
     if (!initialized) {
         WGPUInstanceDescriptor instanceDesc{};
         instance = wgpuCreateInstance(&instanceDesc);
-        if (instance == nullptr) {
-            return "C++ canvas renderer: could not create a WebGPU instance.";
-        }
+        if (!instance) return "C++ canvas renderer: could not create a WebGPU instance.";
 
         WGPUSurfaceDescriptorFromCanvasHTMLSelector canvasDesc{};
-        canvasDesc.chain.next = nullptr;
         canvasDesc.chain.sType = WGPUSType_SurfaceDescriptorFromCanvasHTMLSelector;
         canvasDesc.selector = "#gpu-canvas";
-
         WGPUSurfaceDescriptor surfaceDesc{};
         surfaceDesc.nextInChain = &canvasDesc.chain;
         surface = wgpuInstanceCreateSurface(instance, &surfaceDesc);
-        if (surface == nullptr) {
-            return "C++ canvas renderer: could not create a surface for #gpu-canvas.";
-        }
+        if (!surface) return "C++ canvas renderer: could not create #gpu-canvas surface.";
 
         WGPUSurfaceConfiguration surfaceConfig{};
         surfaceConfig.device = device;
@@ -45,88 +37,91 @@ extern "C" const char* run_webgpu_cpp_canvas_renderer() {
         wgpuSurfaceConfigure(surface, &surfaceConfig);
 
         queue = wgpuDeviceGetQueue(device);
-        if (queue == nullptr) {
-            return "C++ canvas renderer: could not get the WebGPU queue.";
-        }
+        if (!queue) return "C++ canvas renderer: could not get the WebGPU queue.";
 
+        // Each vertex is position.xy followed by color.rgba (six float32 values).
         const float vertices[] = {
-             0.0f,  0.72f, 0.5f,
-            -0.72f, -0.62f, 0.5f,
-             0.72f, -0.62f, 0.5f
+             0.00f,  0.72f, 1.00f, 0.18f, 0.18f, 1.0f,
+            -0.72f, -0.62f, 0.18f, 1.00f, 0.30f, 1.0f,
+             0.72f, -0.62f, 0.18f, 0.48f, 1.00f, 1.0f
         };
-        const unsigned short indices[] = { 0, 1, 2 };
+        const uint16_t indices[] = { 0, 1, 2 };
 
         WGPUBufferDescriptor vertexDesc{};
-        vertexDesc.label = "C++ canvas renderer vertices";
+        vertexDesc.label = "vertex-color triangle vertices";
         vertexDesc.size = sizeof(vertices);
         vertexDesc.usage = WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst;
         vertexBuffer = wgpuDeviceCreateBuffer(device, &vertexDesc);
 
         WGPUBufferDescriptor indexDesc{};
-        indexDesc.label = "C++ canvas renderer indices";
+        indexDesc.label = "triangle indices";
         indexDesc.size = sizeof(indices);
         indexDesc.usage = WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst;
         indexBuffer = wgpuDeviceCreateBuffer(device, &indexDesc);
-        if (vertexBuffer == nullptr || indexBuffer == nullptr) {
+        if (!vertexBuffer || !indexBuffer)
             return "C++ canvas renderer: failed to create vertex/index buffers.";
-        }
         wgpuQueueWriteBuffer(queue, vertexBuffer, 0, vertices, sizeof(vertices));
         wgpuQueueWriteBuffer(queue, indexBuffer, 0, indices, sizeof(indices));
 
         const char* shaderCode = R"(
-            struct VertexOut {
-                @builtin(position) position: vec4f,
+            struct VertexInput {
+                @location(0) position: vec2<f32>,
+                @location(1) color: vec4<f32>,
             };
-            @vertex fn vertexMain(@location(0) position: vec3f) -> VertexOut {
-                var output: VertexOut;
-                output.position = vec4f(position, 1.0);
+            struct VertexOutput {
+                @builtin(position) position: vec4<f32>,
+                @location(0) color: vec4<f32>,
+            };
+            @vertex fn vs_main(input: VertexInput) -> VertexOutput {
+                var output: VertexOutput;
+                output.position = vec4<f32>(input.position, 0.0, 1.0);
+                output.color = input.color;
                 return output;
             }
-            @fragment fn fragmentMain() -> @location(0) vec4f {
-                return vec4f(0.18, 0.58, 1.0, 1.0);
+            @fragment fn fs_main(input: VertexOutput) -> @location(0) vec4<f32> {
+                return input.color;
             }
         )";
 
         WGPUShaderModuleWGSLDescriptor wgslDesc{};
-        wgslDesc.chain.next = nullptr;
         wgslDesc.chain.sType = WGPUSType_ShaderModuleWGSLDescriptor;
         wgslDesc.code = shaderCode;
         WGPUShaderModuleDescriptor shaderDesc{};
         shaderDesc.nextInChain = &wgslDesc.chain;
         WGPUShaderModule shader = wgpuDeviceCreateShaderModule(device, &shaderDesc);
-        if (shader == nullptr) {
-            return "C++ canvas renderer: WGSL shader module creation failed.";
-        }
+        if (!shader) return "C++ canvas renderer: WGSL shader module creation failed.";
 
-        WGPUVertexAttribute attribute{};
-        attribute.format = WGPUVertexFormat_Float32x3;
-        attribute.offset = 0;
-        attribute.shaderLocation = 0;
+        WGPUVertexAttribute attributes[2]{};
+        attributes[0].format = WGPUVertexFormat_Float32x2;
+        attributes[0].offset = 0;
+        attributes[0].shaderLocation = 0;
+        attributes[1].format = WGPUVertexFormat_Float32x4;
+        attributes[1].offset = sizeof(float) * 2;
+        attributes[1].shaderLocation = 1;
 
         WGPUVertexBufferLayout vertexLayout{};
-        vertexLayout.arrayStride = sizeof(float) * 3;
+        vertexLayout.arrayStride = sizeof(float) * 6;
         vertexLayout.stepMode = WGPUVertexStepMode_Vertex;
-        vertexLayout.attributeCount = 1;
-        vertexLayout.attributes = &attribute;
+        vertexLayout.attributeCount = 2;
+        vertexLayout.attributes = attributes;
 
         WGPUVertexState vertexState{};
         vertexState.module = shader;
-        vertexState.entryPoint = "vertexMain";
+        vertexState.entryPoint = "vs_main";
         vertexState.bufferCount = 1;
         vertexState.buffers = &vertexLayout;
 
         WGPUColorTargetState colorTarget{};
         colorTarget.format = WGPUTextureFormat_BGRA8Unorm;
         colorTarget.writeMask = WGPUColorWriteMask_All;
-
         WGPUFragmentState fragmentState{};
         fragmentState.module = shader;
-        fragmentState.entryPoint = "fragmentMain";
+        fragmentState.entryPoint = "fs_main";
         fragmentState.targetCount = 1;
         fragmentState.targets = &colorTarget;
 
         WGPURenderPipelineDescriptor pipelineDesc{};
-        pipelineDesc.label = "C++ canvas triangle pipeline";
+        pipelineDesc.label = "C++ vertex-color triangle pipeline";
         pipelineDesc.vertex = vertexState;
         pipelineDesc.fragment = &fragmentState;
         pipelineDesc.primitive.topology = WGPUPrimitiveTopology_TriangleList;
@@ -136,24 +131,18 @@ extern "C" const char* run_webgpu_cpp_canvas_renderer() {
         pipelineDesc.multisample.mask = 0xFFFFFFFFu;
         pipeline = wgpuDeviceCreateRenderPipeline(device, &pipelineDesc);
         wgpuShaderModuleRelease(shader);
-        if (pipeline == nullptr) {
-            return "C++ canvas renderer: render pipeline creation failed.";
-        }
-
+        if (!pipeline) return "C++ canvas renderer: render pipeline creation failed.";
         initialized = true;
     }
 
     WGPUSurfaceTexture surfaceTexture{};
     wgpuSurfaceGetCurrentTexture(surface, &surfaceTexture);
     if (surfaceTexture.status != WGPUSurfaceGetCurrentTextureStatus_Success ||
-        surfaceTexture.texture == nullptr) {
+        !surfaceTexture.texture)
         return "C++ canvas renderer: surface did not provide a drawable texture.";
-    }
 
     WGPUTextureView view = wgpuTextureCreateView(surfaceTexture.texture, nullptr);
-    if (view == nullptr) {
-        return "C++ canvas renderer: could not create the canvas texture view.";
-    }
+    if (!view) return "C++ canvas renderer: could not create canvas texture view.";
 
     WGPURenderPassColorAttachment colorAttachment{};
     colorAttachment.view = view;
@@ -161,20 +150,18 @@ extern "C" const char* run_webgpu_cpp_canvas_renderer() {
     colorAttachment.loadOp = WGPULoadOp_Clear;
     colorAttachment.storeOp = WGPUStoreOp_Store;
     colorAttachment.clearValue = { 0.025, 0.04, 0.075, 1.0 };
-
     WGPURenderPassDescriptor passDesc{};
     passDesc.colorAttachmentCount = 1;
     passDesc.colorAttachments = &colorAttachment;
 
     WGPUCommandEncoderDescriptor encoderDesc{};
     WGPUCommandEncoder encoder = wgpuDeviceCreateCommandEncoder(device, &encoderDesc);
-    if (encoder == nullptr) {
+    if (!encoder) {
         wgpuTextureViewRelease(view);
         return "C++ canvas renderer: command encoder creation failed.";
     }
-
     WGPURenderPassEncoder pass = wgpuCommandEncoderBeginRenderPass(encoder, &passDesc);
-    if (pass == nullptr) {
+    if (!pass) {
         wgpuCommandEncoderRelease(encoder);
         wgpuTextureViewRelease(view);
         return "C++ canvas renderer: render pass creation failed.";
@@ -187,13 +174,12 @@ extern "C" const char* run_webgpu_cpp_canvas_renderer() {
     wgpuRenderPassEncoderEnd(pass);
 
     WGPUCommandBuffer commandBuffer = wgpuCommandEncoderFinish(encoder, nullptr);
-    if (commandBuffer == nullptr) {
+    if (!commandBuffer) {
         wgpuRenderPassEncoderRelease(pass);
         wgpuCommandEncoderRelease(encoder);
         wgpuTextureViewRelease(view);
         return "C++ canvas renderer: command buffer creation failed.";
     }
-
     wgpuQueueSubmit(queue, 1, &commandBuffer);
     wgpuSurfacePresent(surface);
 
@@ -201,6 +187,5 @@ extern "C" const char* run_webgpu_cpp_canvas_renderer() {
     wgpuRenderPassEncoderRelease(pass);
     wgpuCommandEncoderRelease(encoder);
     wgpuTextureViewRelease(view);
-
-    return "C++ WebGPU canvas renderer: pipeline created and indexed triangle submitted.";
+    return "C++ WebGPU vertex-color pipeline: indexed triangle submitted.";
 }
