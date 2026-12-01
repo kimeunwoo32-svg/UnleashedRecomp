@@ -35,8 +35,9 @@ static void tick() {
 int main() {
     const char* resourceStatus = run_webgpu_cpp_probe();
     const char* renderStatus = run_webgpu_cpp_canvas_renderer();
-    static char startupMessage[512];
-    std::snprintf(startupMessage, sizeof(startupMessage), "%s\n%s", resourceStatus, renderStatus);
+    const char* compatibilityStatus = plume_webgpu::runCompatibilitySelfTest();
+    static char startupMessage[768];
+    std::snprintf(startupMessage, sizeof(startupMessage), "%s\n%s\n%s", resourceStatus, renderStatus, compatibilityStatus);
     gpu_status = startupMessage;
     show_status(gpu_status);
     emscripten_set_main_loop(tick, 60, 0);
