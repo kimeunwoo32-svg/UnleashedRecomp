@@ -17,7 +17,7 @@ This directory contains a staged backend prototype and patches for the pinned pl
 - plume_format_mapping.h/.cpp maps a conservative subset of plume texture formats to WebGPU formats; unsupported formats are rejected.\n- plume_shader.h/.cpp adds an explicit WGSL-only RenderShader wrapper factory. It is deliberately separate from RenderDevice::createShader(), because the pinned plume shader-format enum has no WGSL value; existing UNKNOWN/DXIL/SPIR-V/Metal formats are not misinterpreted.\n- shaders/basic_vertex_color.wgsl is a minimal vertex-color shader source for the first pipeline test; it is not yet connected to a RenderPipeline or command list.\n
 ## Explicit limitations
 
-This is not a playable browser port. The swapchain is not connected to a working plume framebuffer or graphics pipeline. Device texture creation, descriptors, shaders, samplers, graphics/compute pipelines, fences, semaphores, and query pools are unsupported. The command queue only submits supported buffer-copy lists. Synchronous plume waits and some native memory semantics do not map directly to WebGPU.
+This is not a playable browser port. The swapchain is not connected to a working plume framebuffer or graphics pipeline. Device texture creation, descriptors, plume-native shader/pipeline creation, samplers, graphics/compute pipelines, fences, semaphores, and query pools are unsupported. The standalone C++ canvas smoke test is separate from this plume adapter. The command queue only submits supported buffer-copy lists. Synchronous plume waits and some native memory semantics do not map directly to WebGPU.
 
 The browser renderer has not been connected to the game's Video::CreateHostDevice() startup path. No game data is loaded, and no playable WebAssembly build exists.
 
@@ -30,7 +30,7 @@ Both patches are staged only. They have not been applied to the plume gitlink an
 
 ## Applying to a separate plume working copy
 
-Use a separate working copy checked out at the pinned commit. Copy these twelve files from this directory into the plume source root:
+Use a separate working copy checked out at the pinned commit. Copy these fourteen files from this directory into the plume source root:
 
 - plume_webgpu.h and plume_webgpu.cpp
 - plume_webgpu_device.h and plume_webgpu_device.cpp
@@ -38,6 +38,7 @@ Use a separate working copy checked out at the pinned commit. Copy these twelve 
 - plume_swapchain.h and plume_swapchain.cpp
 - plume_buffer.h and plume_buffer.cpp
 - plume_format_mapping.h and plume_format_mapping.cpp
+- plume_shader.h and plume_shader.cpp
 
 Then apply the patches in order from the plume source root:
 
