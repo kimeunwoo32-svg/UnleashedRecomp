@@ -1,4 +1,7 @@
 #include "plume_command_queue.h"
+#include "plume_swapchain.h"
+
+#include <utility>
 
 #include <vector>
 
@@ -138,8 +141,9 @@ std::unique_ptr<plume::RenderCommandList> CommandQueue::createCommandList() {
 }
 
 std::unique_ptr<plume::RenderSwapChain> CommandQueue::createSwapChain(
-    plume::RenderWindow, uint32_t, plume::RenderFormat, uint32_t) {
-    return nullptr;
+    plume::RenderWindow window, uint32_t, plume::RenderFormat format, uint32_t) {
+    auto swapChain = std::make_unique<SwapChain>(instance_, device_, std::move(window), format);
+    return swapChain->isValid() ? std::move(swapChain) : nullptr;
 }
 
 void CommandQueue::executeCommandLists(const plume::RenderCommandList** commandLists,
