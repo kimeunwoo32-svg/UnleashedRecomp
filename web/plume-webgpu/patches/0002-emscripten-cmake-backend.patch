@@ -44,6 +44,8 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
 +        plume_buffer.h
 +        plume_format_mapping.cpp
 +        plume_format_mapping.h
+        plume_shader.cpp
+        plume_shader.h
 +    )
 +else()
 +    set(PLUME_SOURCES
