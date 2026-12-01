@@ -21,6 +21,17 @@ private:
 } // namespace
 
 SurfaceTexture::~SurfaceTexture() {
+    releaseAcquiredTexture();
+}
+
+void SurfaceTexture::setAcquiredTexture(WGPUTexture texture) {
+    if (texture_ && texture_ != texture) {
+        wgpuTextureRelease(texture_);
+    }
+    texture_ = texture;
+}
+
+void SurfaceTexture::releaseAcquiredTexture() {
     if (texture_) {
         wgpuTextureRelease(texture_);
         texture_ = nullptr;
@@ -56,15 +67,10 @@ WGPUTextureView SurfaceTexture::createRenderAttachmentView() const {
     return texture_ ? wgpuTextureCreateView(texture_, nullptr) : nullptr;
 }
 
-Framebuffer::Framebuffer(const SurfaceTexture& texture)
-    : colorView_(texture.createRenderAttachmentView()),
-      width_(texture.width()), height_(texture.height()) {}
+Framebuffer::Framebuffer(const SurfaceTexture& texture) : texture_(&texture) {}
 
-Framebuffer::~Framebuffer() {
-    if (colorView_) {
-        wgpuTextureViewRelease(colorView_);
-        colorView_ = nullptr;
-    }
+WGPUTextureView Framebuffer::createColorView() const {
+    return texture_ ? texture_->createRenderAttachmentView() : nullptr;
 }
 
 std::unique_ptr<plume::RenderFramebuffer> createFramebuffer(
@@ -80,9 +86,7 @@ std::unique_ptr<plume::RenderFramebuffer> createFramebuffer(
         surfaceTexture->height() == 0) {
         return nullptr;
     }
-    auto framebuffer = std::make_unique<Framebuffer>(*surfaceTexture);
-    if (!framebuffer->isValid()) return nullptr;
-    return framebuffer;
+    return std::make_unique<Framebuffer>(*surfaceTexture);
 }
 
 SwapChain::SwapChain(WGPUInstance instance, WGPUDevice device,
@@ -118,7 +122,10 @@ SwapChain::SwapChain(WGPUInstance instance, WGPUDevice device,
     if (!configure(window_.width, window_.height)) {
         wgpuSurfaceRelease(surface_);
         surface_ = nullptr;
+        return;
     }
+    surfaceTexture_ = std::make_unique<SurfaceTexture>(
+        plumeFormat_, width_, height_);
 }
 
 SwapChain::~SwapChain() {
@@ -146,6 +153,7 @@ bool SwapChain::configure(uint32_t width, uint32_t height) {
 
     width_ = width;
     height_ = height;
+    if (surfaceTexture_) surfaceTexture_->setExtent(width, height);
     window_.width = width;
     window_.height = height;
     return true;
@@ -154,7 +162,8 @@ bool SwapChain::configure(uint32_t width, uint32_t height) {
 bool SwapChain::present(uint32_t textureIndex,
                         plume::RenderCommandSemaphore**,
                         uint32_t waitSemaphoreCount) {
-    if (textureIndex != 0 || waitSemaphoreCount != 0 || !surface_ || !acquired_) {
+    if (textureIndex != 0 || waitSemaphoreCount != 0 || !surface_ ||
+        !surfaceTexture_ || !surfaceTexture_->hasAcquiredTexture()) {
         return false;
     }
     wgpuSurfacePresent(surface_);
@@ -199,14 +208,15 @@ uint32_t SwapChain::getWidth() const { return width_; }
 uint32_t SwapChain::getHeight() const { return height_; }
 
 plume::RenderTexture* SwapChain::getTexture(uint32_t textureIndex) {
-    return textureIndex == 0 ? acquired_.get() : nullptr;
+    return textureIndex == 0 ? surfaceTexture_.get() : nullptr;
 }
 
 uint32_t SwapChain::getTextureCount() const { return 1; }
 
 bool SwapChain::acquireTexture(plume::RenderCommandSemaphore* signalSemaphore,
                                uint32_t* textureIndex) {
-    if (!surface_ || acquired_ || !textureIndex || signalSemaphore) return false;
+    if (!surface_ || !surfaceTexture_ ||
+        surfaceTexture_->hasAcquiredTexture() || !textureIndex || signalSemaphore) return false;
 
     WGPUSurfaceTexture current{};
     wgpuSurfaceGetCurrentTexture(surface_, &current);
@@ -215,7 +225,7 @@ bool SwapChain::acquireTexture(plume::RenderCommandSemaphore* signalSemaphore,
         return false;
     }
 
-    acquired_ = std::make_unique<SurfaceTexture>(current.texture, plumeFormat_, width_, height_);
+    surfaceTexture_->setAcquiredTexture(current.texture);
     *textureIndex = 0;
     return true;
 }
@@ -225,7 +235,7 @@ bool SwapChain::isEmpty() const { return surface_ == nullptr; }
 uint32_t SwapChain::getRefreshRate() const { return 0; }
 
 void SwapChain::releaseAcquired() {
-    acquired_.reset();
+    if (surfaceTexture_) surfaceTexture_->releaseAcquiredTexture();
 }
 
 } // namespace plume_webgpu
