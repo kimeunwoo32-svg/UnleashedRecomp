@@ -39,7 +39,8 @@ std::unique_ptr<plume::RenderPipeline> Device::createComputePipeline(const plume
 std::unique_ptr<plume::RenderPipeline> Device::createGraphicsPipeline(const plume::RenderGraphicsPipelineDesc&) { return nullptr; }
 std::unique_ptr<plume::RenderPipeline> Device::createRaytracingPipeline(const plume::RenderRaytracingPipelineDesc&, const plume::RenderPipeline*) { return nullptr; }
 std::unique_ptr<plume::RenderCommandQueue> Device::createCommandQueue(plume::RenderCommandListType) {
-    return instance_ && device_ && queue_ ? std::make_unique<CommandQueue>(instance_, device_, queue_) : nullptr;
+    if (!instance_ || !device_ || !queue_) return nullptr;
+    return std::make_unique<CommandQueue>(instance_, device_, queue_);
 }
 
 std::unique_ptr<plume::RenderBuffer> Device::createBuffer(const plume::RenderBufferDesc& desc) {
@@ -49,6 +50,7 @@ std::unique_ptr<plume::RenderBuffer> Device::createBuffer(const plume::RenderBuf
 std::unique_ptr<plume::RenderTexture> Device::createTexture(const plume::RenderTextureDesc&) { return nullptr; }
 std::unique_ptr<plume::RenderAccelerationStructure> Device::createAccelerationStructure(const plume::RenderAccelerationStructureDesc&) { return nullptr; }
 std::unique_ptr<plume::RenderPool> Device::createPool(const plume::RenderPoolDesc&) {
+    if (!device_ || !queue_) return nullptr;
     return std::make_unique<Pool>(device_, queue_);
 }
 std::unique_ptr<plume::RenderPipelineLayout> Device::createPipelineLayout(const plume::RenderPipelineLayoutDesc&) { return nullptr; }
