@@ -83,8 +83,28 @@
         }
       });
       const keys = new Set();
-      addEventListener('keydown', e => { keys.add(e.key); updateInput(); });
-      addEventListener('keyup', e => { keys.delete(e.key); updateInput(); });
+      const arrowBits = { ArrowUp: 1, ArrowDown: 2, ArrowLeft: 4, ArrowRight: 8 };
+      window.unleashedInputMask = 0;
+      function setArrowKey(key, pressed) {
+        const bit = arrowBits[key] || 0;
+        if (pressed) window.unleashedInputMask |= bit;
+        else window.unleashedInputMask &= ~bit;
+      }
+      addEventListener('keydown', e => {
+        keys.add(e.key);
+        setArrowKey(e.key, true);
+        updateInput();
+      });
+      addEventListener('keyup', e => {
+        keys.delete(e.key);
+        setArrowKey(e.key, false);
+        updateInput();
+      });
+      addEventListener('blur', () => {
+        keys.clear();
+        window.unleashedInputMask = 0;
+        updateInput();
+      });
       addEventListener('gamepadconnected', updateInput);
       addEventListener('gamepaddisconnected', updateInput);
       function updateInput() {
