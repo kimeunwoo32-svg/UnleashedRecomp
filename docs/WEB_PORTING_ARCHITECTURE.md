@@ -60,8 +60,11 @@ should answer these questions using a tiny isolated program:
 
 The pinned plume revision is now inspected; it has Vulkan, Metal, and D3D12
 backends but no WebGPU backend. See [`WEBGPU_BACKEND_FEASIBILITY.md`](WEBGPU_BACKEND_FEASIBILITY.md)
-for the interface-level findings and recommended implementation order. Do not
-assume an Emscripten port of SDL2 alone supplies a WebGPU backend.
+for the interface-level findings and recommended implementation order. The
+first game-side factory boundary in `Video::CreateHostDevice()` and the plume
+API compatibility gaps are mapped in
+[`WEBGPU_PLUME_INTEGRATION.md`](WEBGPU_PLUME_INTEGRATION.md). Do not assume an
+Emscripten port of SDL2 alone supplies a WebGPU backend.
 
 ## 4. Build-system isolation plan
 
