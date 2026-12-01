@@ -14,7 +14,12 @@ This directory contains a staged backend prototype and patches for the pinned pl
 - plume_buffer.h/.cpp creates WebGPU buffers and supports UPLOAD through CPU staging plus queueWriteBuffer. Only supported heap and usage combinations are accepted.
 - plume_command_queue.h/.cpp records command buffers and submits buffer-to-buffer copies. Draw, dispatch, render-pass, pipeline binding, descriptor, texture, barrier, and advanced operations still mark the list unsupported; the queue refuses to submit it.
 - plume_swapchain.h/.cpp creates a canvas WGPUSurface, acquires one surface texture, presents it, and handles canvas resize. The browser controls actual image buffering and uses FIFO presentation.
-- plume_format_mapping.h/.cpp maps a conservative subset of plume texture formats to WebGPU formats; unsupported formats are rejected.\n- plume_shader.h/.cpp adds an explicit WGSL-only RenderShader wrapper factory. It is deliberately separate from RenderDevice::createShader(), because the pinned plume shader-format enum has no WGSL value; existing UNKNOWN/DXIL/SPIR-V/Metal formats are not misinterpreted.\n- shaders/basic_vertex_color.wgsl is a minimal vertex-color shader source for the first pipeline test; it is not yet connected to a RenderPipeline or command list.\n
+- plume_format_mapping.h/.cpp maps a conservative subset of plume texture formats to WebGPU formats; unsupported formats are rejected.
+- plume_shader.h/.cpp adds an explicit WGSL-only RenderShader wrapper factory; WGSL is not confused with plume's UNKNOWN/DXIL/SPIR-V/Metal formats.
+- plume_pipeline.h/.cpp adds restricted graphics-pipeline creation for WGSL `vs_main`/`fs_main`, one color target, supported float vertex formats, and per-vertex input slots. Unsupported states are rejected.
+- plume_shader.h/.cpp adds an explicit WGSL-only RenderShader wrapper factory. It is deliberately separate from RenderDevice::createShader(), because the pinned plume shader-format enum has no WGSL value; existing UNKNOWN/DXIL/SPIR-V/Metal formats are not misinterpreted.
+- shaders/basic_vertex_color.wgsl is the minimal vertex-color shader source for the first pipeline test.
+
 ## Explicit limitations
 
 This is not a playable browser port. The swapchain is not connected to a working plume framebuffer or graphics pipeline. Device texture creation, descriptors, general plume-native shader creation, samplers, compute pipelines, fences, semaphores, and query pools are unsupported. The restricted graphics-pipeline factory does not yet enable plume command-list drawing. The standalone C++ canvas smoke test is separate from this plume adapter. The command queue only submits supported buffer-copy lists. Synchronous plume waits and some native memory semantics do not map directly to WebGPU.
