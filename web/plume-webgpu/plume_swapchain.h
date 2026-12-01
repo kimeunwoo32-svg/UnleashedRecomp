@@ -55,6 +55,7 @@ private:
     WGPUSurface surface_ = nullptr;  // Owned.
     plume::RenderWindow window_{};
     WGPUTextureFormat format_ = WGPUTextureFormat_Undefined;
+    plume::RenderFormat plumeFormat_ = plume::RenderFormat::UNKNOWN;
     uint32_t width_ = 0;
     uint32_t height_ = 0;
     bool vsyncEnabled_ = true;
