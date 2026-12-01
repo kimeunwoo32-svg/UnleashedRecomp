@@ -17,8 +17,15 @@ It is not an upstream contribution.
 - [x] Map the native source groups, desktop-only dependencies, shader build steps, and proposed browser platform boundaries in `docs/WEB_PORTING_ARCHITECTURE.md`.
 - [x] Inspect the exact pinned plume submodule revision and document the WebGPU backend gap in `docs/WEBGPU_BACKEND_FEASIBILITY.md`.
 - [x] Map the existing game-side renderer factory boundary in `Video::CreateHostDevice()` and document the pinned plume API gaps and staged WebGPU backend plan in `docs/WEBGPU_PLUME_INTEGRATION.md`.
-- [x] Add an isolated plume/WebGPU compatibility-policy prototype for common formats, buffer usages, and conservative unsupported-feature flags; it is not yet connected to `plume::RenderDevice`.\n- [x] Add a reusable C++ `CanvasSurface` helper for WebGPU surface configuration, resize, texture acquisition, presentation, and resource release; it is not yet a `plume::RenderSwapChain` implementation.\n- [x] Add a plume-type-aware texture-format mapping prototype for the pinned plume revision; unsupported formats are rejected instead of silently converted. The helper is not yet compiled into plume.
-- [x] Add a first concrete `plume::RenderBuffer` WebGPU prototype with GPU usage translation and staged uploads for `UPLOAD` heaps; readback, device addresses, formatted views, and several advanced buffer types remain unsupported. Not yet wired to `RenderDevice::createBuffer()` or compile-tested.
+- [x] Add an isolated plume/WebGPU compatibility-policy prototype for common formats, buffer usages, and conservative unsupported-feature flags.
+- [x] Add a reusable C++ `CanvasSurface` helper for WebGPU surface configuration, resize, texture acquisition, presentation, and resource release; it is not yet a plume swapchain.
+- [x] Add a plume-type-aware texture-format mapping prototype for the pinned plume revision; unsupported formats are rejected instead of silently converted.
+- [x] Add a first concrete `plume::RenderBuffer` implementation prototype with WebGPU usage translation and staged uploads for `UPLOAD` heaps.
+- [x] Add a concrete `plume::RenderDevice` adapter and `RenderInterface` factory; `createBuffer()` and `createPool()` connect to the buffer wrapper.
+- [x] Update the staged plume CMake patch to select the browser entry, device, buffer, and format-mapping sources.
+- [ ] Implement a functional plume command queue and command list, including WebGPU render-pass recording and submission.
+- [ ] Implement WebGPU textures, views, pipelines, descriptors, framebuffers, and synchronization.
+- [ ] Connect the browser canvas surface to a plume `RenderSwapChain`.
 - [ ] Replace platform-specific startup, filesystem, input, audio, and windowing code.
 - [ ] Implement a browser graphics backend for the actual game renderer (the current WebGPU triangle is only a standalone diagnostic).
 - [ ] Validate a minimal boot path using legally obtained game data supplied by the user.
