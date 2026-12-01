@@ -123,11 +123,17 @@ void Buffer::unmap(uint32_t subresource,
 
     uint64_t begin = writtenRange ? writtenRange->begin : 0;
     uint64_t end = writtenRange ? writtenRange->end : desc_.size;
-    if (begin <= end && end <= desc_.size &&
-        (begin & 3u) == 0 && (end & 3u) == 0 && end > begin) {
-        wgpuQueueWriteBuffer(queue_, buffer_, begin,
-                             uploadStaging_.data() + begin,
-                             static_cast<size_t>(end - begin));
+    if (begin <= end && end <= desc_.size && end > begin) {
+        // queueWriteBuffer requires a four-byte aligned offset and byte count.
+        // Expand the requested write span to legal boundaries; desc_.size is
+        // already constrained to a multiple of four during creation.
+        begin &= ~uint64_t(3);
+        end = (end + 3u) & ~uint64_t(3);
+        if (end <= desc_.size) {
+            wgpuQueueWriteBuffer(queue_, buffer_, begin,
+                                 uploadStaging_.data() + begin,
+                                 static_cast<size_t>(end - begin));
+        }
     }
 
     mapped_ = false;
