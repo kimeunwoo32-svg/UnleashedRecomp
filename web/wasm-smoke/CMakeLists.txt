@@ -5,7 +5,7 @@ if(NOT EMSCRIPTEN)
     message(FATAL_ERROR "Configure this target with the Emscripten toolchain (emcmake cmake).")
 endif()
 
-add_executable(unleashed_web_smoke main.cpp webgpu_probe.cpp)
+add_executable(unleashed_web_smoke main.cpp webgpu_probe.cpp webgpu_canvas_renderer.cpp)
 target_compile_features(unleashed_web_smoke PRIVATE cxx_std_20)
 
 # Enable Emscripten's WebGPU C API for the C++ resource probe.
