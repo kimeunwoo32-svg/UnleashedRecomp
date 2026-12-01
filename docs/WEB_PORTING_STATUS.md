@@ -16,6 +16,7 @@ It is not an upstream contribution.
 - [x] Add an experimental C++ WebGPU canvas path that creates a canvas surface, WGSL render pipeline, and submits an indexed triangle draw; browser execution/build still unverified.
 - [x] Map the native source groups, desktop-only dependencies, shader build steps, and proposed browser platform boundaries in `docs/WEB_PORTING_ARCHITECTURE.md`.
 - [x] Inspect the exact pinned plume submodule revision and document the WebGPU backend gap in `docs/WEBGPU_BACKEND_FEASIBILITY.md`.
+- [x] Map the existing game-side renderer factory boundary in `Video::CreateHostDevice()` and document the pinned plume API gaps and staged WebGPU backend plan in `docs/WEBGPU_PLUME_INTEGRATION.md`.
 - [ ] Replace platform-specific startup, filesystem, input, audio, and windowing code.
 - [ ] Implement a browser graphics backend for the actual game renderer (the current WebGPU triangle is only a standalone diagnostic).
 - [ ] Validate a minimal boot path using legally obtained game data supplied by the user.
@@ -25,7 +26,7 @@ No playable WebAssembly build exists yet.
 
 ## Architecture map
 
-See [`WEB_PORTING_ARCHITECTURE.md`](WEB_PORTING_ARCHITECTURE.md) for the source-group map and the proposed separation between platform-independent code, native services, and browser services. See [`WEBGPU_BACKEND_FEASIBILITY.md`](WEBGPU_BACKEND_FEASIBILITY.md) for the pinned plume revision analysis and concrete WebGPU backend blockers.
+See [`WEB_PORTING_ARCHITECTURE.md`](WEB_PORTING_ARCHITECTURE.md) for the source-group map and the proposed separation between platform-independent code, native services, and browser services. See [`WEBGPU_BACKEND_FEASIBILITY.md`](WEBGPU_BACKEND_FEASIBILITY.md) for the pinned plume revision analysis and concrete WebGPU backend blockers, and [`WEBGPU_PLUME_INTEGRATION.md`](WEBGPU_PLUME_INTEGRATION.md) for the game-side factory boundary and staged backend plan.
 
 ## Why this is not a one-switch WebAssembly build
 
@@ -60,5 +61,3 @@ Each stage should be independently buildable and tested. Do not label the projec
 ## Upstream project policy
 
 The upstream README states that the project team does not use generative AI in development and will blanket-ban pull requests developed using AI. This branch is therefore for the repository owner's private experiment only; this work should not be submitted as an upstream pull request.
-
-- [x] Map the existing game-side renderer factory boundary in `Video::CreateHostDevice()` and document the pinned plume API gaps and staged WebGPU backend plan in `docs/WEBGPU_PLUME_INTEGRATION.md`.
