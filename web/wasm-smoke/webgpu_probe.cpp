@@ -3,6 +3,13 @@
 
 #include <cstddef>
 
+// Keep the tiny probe resources alive until the page is closed so queued writes
+// cannot outlive the buffers they target.
+static WGPUQueue probeQueue = nullptr;
+static WGPUBuffer probeVertexBuffer = nullptr;
+static WGPUBuffer probeIndexBuffer = nullptr;
+static WGPUBuffer probeUniformBuffer = nullptr;
+
 extern "C" const char* run_webgpu_cpp_probe() {
     // Emscripten exposes the browser's WebGPU device through this handle.
     WGPUDevice device = emscripten_webgpu_get_device();
@@ -10,8 +17,8 @@ extern "C" const char* run_webgpu_cpp_probe() {
         return "WebGPU C++ probe: no browser GPU device is available.";
     }
 
-    WGPUQueue queue = wgpuDeviceGetQueue(device);
-    if (queue == nullptr) {
+    probeQueue = wgpuDeviceGetQueue(device);
+    if (probeQueue == nullptr) {
         return "WebGPU C++ probe: could not acquire the device queue.";
     }
 
@@ -27,48 +34,27 @@ extern "C" const char* run_webgpu_cpp_probe() {
     vertexDesc.label = "C++ WebGPU probe vertices";
     vertexDesc.size = sizeof(vertices);
     vertexDesc.usage = WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst;
-    WGPUBuffer vertexBuffer = wgpuDeviceCreateBuffer(device, &vertexDesc);
+    probeVertexBuffer = wgpuDeviceCreateBuffer(device, &vertexDesc);
 
     WGPUBufferDescriptor indexDesc{};
     indexDesc.label = "C++ WebGPU probe indices";
     indexDesc.size = sizeof(indices);
     indexDesc.usage = WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst;
-    WGPUBuffer indexBuffer = wgpuDeviceCreateBuffer(device, &indexDesc);
+    probeIndexBuffer = wgpuDeviceCreateBuffer(device, &indexDesc);
 
     WGPUBufferDescriptor uniformDesc{};
     uniformDesc.label = "C++ WebGPU probe uniform";
     uniformDesc.size = sizeof(tint);
     uniformDesc.usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
-    WGPUBuffer uniformBuffer = wgpuDeviceCreateBuffer(device, &uniformDesc);
+    probeUniformBuffer = wgpuDeviceCreateBuffer(device, &uniformDesc);
 
-    if (vertexBuffer == nullptr || indexBuffer == nullptr || uniformBuffer == nullptr) {
-        if (vertexBuffer != nullptr) {
-            wgpuBufferDestroy(vertexBuffer);
-            wgpuBufferRelease(vertexBuffer);
-        }
-        if (indexBuffer != nullptr) {
-            wgpuBufferDestroy(indexBuffer);
-            wgpuBufferRelease(indexBuffer);
-        }
-        if (uniformBuffer != nullptr) {
-            wgpuBufferDestroy(uniformBuffer);
-            wgpuBufferRelease(uniformBuffer);
-        }
-        wgpuQueueRelease(queue);
+    if (probeVertexBuffer == nullptr || probeIndexBuffer == nullptr || probeUniformBuffer == nullptr) {
         return "WebGPU C++ probe: GPU buffer creation failed.";
     }
 
-    wgpuQueueWriteBuffer(queue, vertexBuffer, 0, vertices, sizeof(vertices));
-    wgpuQueueWriteBuffer(queue, indexBuffer, 0, indices, sizeof(indices));
-    wgpuQueueWriteBuffer(queue, uniformBuffer, 0, tint, sizeof(tint));
-
-    wgpuBufferDestroy(vertexBuffer);
-    wgpuBufferDestroy(indexBuffer);
-    wgpuBufferDestroy(uniformBuffer);
-    wgpuBufferRelease(vertexBuffer);
-    wgpuBufferRelease(indexBuffer);
-    wgpuBufferRelease(uniformBuffer);
-    wgpuQueueRelease(queue);
+    wgpuQueueWriteBuffer(probeQueue, probeVertexBuffer, 0, vertices, sizeof(vertices));
+    wgpuQueueWriteBuffer(probeQueue, probeIndexBuffer, 0, indices, sizeof(indices));
+    wgpuQueueWriteBuffer(probeQueue, probeUniformBuffer, 0, tint, sizeof(tint));
 
     return "WebGPU C++ probe: device, queue, vertex/index/uniform buffers and uploads succeeded.";
 }
