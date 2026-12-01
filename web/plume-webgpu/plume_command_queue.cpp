@@ -298,14 +298,16 @@ void CommandList::setScissors(const plume::RenderRect* rects, uint32_t count) {
 }
 
 void CommandList::setFramebuffer(const plume::RenderFramebuffer* framebuffer) {
-    if (!framebuffer || renderPass_) {
+    if (!framebuffer) {
         rejectUnsupported(); return;
     }
     const auto* target = dynamic_cast<const Framebuffer*>(framebuffer);
     if (!target || !target->isValid()) {
         rejectUnsupported(); return;
     }
+    if (renderPass_) endRenderPass();
     framebuffer_ = target;
+    hasScissor_ = false;
 }
 
 void CommandList::setDepthBias(float, float, float) { rejectUnsupported(); }
@@ -313,10 +315,12 @@ void CommandList::setDepthBias(float, float, float) { rejectUnsupported(); }
 void CommandList::clearColor(uint32_t attachmentIndex, plume::RenderColor color,
                              const plume::RenderRect* clearRects,
                              uint32_t clearRectsCount) {
-    if (attachmentIndex != 0 || clearRects || clearRectsCount != 0 ||
-        renderPass_ || !beginRenderPass(true, color)) {
+    if (attachmentIndex != 0 || clearRects || clearRectsCount != 0) {
         rejectUnsupported();
+        return;
     }
+    endRenderPass();
+    if (!beginRenderPass(true, color)) rejectUnsupported();
 }
 
 void CommandList::clearDepthStencil(bool clearDepth, bool clearStencil, float,
@@ -336,6 +340,7 @@ void CommandList::copyBufferRegion(plume::RenderBufferReference dstRef,
         rejectUnsupported();
         return;
     }
+    endRenderPass();
     wgpuCommandEncoderCopyBufferToBuffer(
         encoder_, src->handle(), srcRef.offset, dst->handle(), dstRef.offset, size);
 }
