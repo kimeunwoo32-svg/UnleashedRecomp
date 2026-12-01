@@ -3,11 +3,11 @@
 namespace plume_webgpu {
 
 std::unique_ptr<plume::RenderInterface> createInterface(
-    WGPUDevice device, WGPUQueue queue) {
-    if (!device || !queue) {
+    WGPUInstance instance, WGPUDevice device, WGPUQueue queue) {
+    if (!instance || !device || !queue) {
         return nullptr;
     }
-    return std::make_unique<Interface>(device, queue);
+    return std::make_unique<Interface>(instance, device, queue);
 }
 
 } // namespace plume_webgpu
