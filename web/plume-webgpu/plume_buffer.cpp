@@ -1,5 +1,7 @@
 #include "plume_buffer.h"
 
+#include <limits>
+
 namespace plume_webgpu {
 namespace {
 
@@ -61,7 +63,8 @@ bool toWebGPUBufferUsage(const plume::RenderBufferDesc& desc,
 std::unique_ptr<Buffer> Buffer::create(
     WGPUDevice device, WGPUQueue queue,
     const plume::RenderBufferDesc& desc) {
-    if (!device || !queue) {
+    if (!device || !queue ||
+        desc.size > static_cast<uint64_t>(std::numeric_limits<size_t>::max())) {
         return nullptr;
     }
 
