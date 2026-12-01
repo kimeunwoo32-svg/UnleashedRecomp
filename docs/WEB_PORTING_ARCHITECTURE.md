@@ -58,10 +58,10 @@ should answer these questions using a tiny isolated program:
    source changes or a translation step?
 6. Can the selected browser and GPU meet the required limits?
 
-The existing application CMake links `plume`, and the upstream graphics layer
-must be inspected at its actual checked-out revision before claiming that a
-WebGPU backend can be added as a small patch. Do not assume an Emscripten port of
-SDL2 alone supplies a WebGPU backend.
+The pinned plume revision is now inspected; it has Vulkan, Metal, and D3D12
+backends but no WebGPU backend. See [`WEBGPU_BACKEND_FEASIBILITY.md`](WEBGPU_BACKEND_FEASIBILITY.md)
+for the interface-level findings and recommended implementation order. Do not
+assume an Emscripten port of SDL2 alone supplies a WebGPU backend.
 
 ## 4. Build-system isolation plan
 
