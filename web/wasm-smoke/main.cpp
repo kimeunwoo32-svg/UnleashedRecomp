@@ -3,6 +3,7 @@
 #include <cstdio>
 
 extern "C" const char* run_webgpu_cpp_probe();
+extern "C" const char* run_webgpu_cpp_canvas_renderer();
 
 EM_JS(void, show_status, (const char* message), {
     const output = document.getElementById("wasm-status");
@@ -31,7 +32,11 @@ static void tick() {
 }
 
 int main() {
-    gpu_status = run_webgpu_cpp_probe();
+    const char* resourceStatus = run_webgpu_cpp_probe();
+    const char* renderStatus = run_webgpu_cpp_canvas_renderer();
+    char startupMessage[512];
+    std::snprintf(startupMessage, sizeof(startupMessage), "%s\\n%s", resourceStatus, renderStatus);
+    gpu_status = startupMessage;
     show_status(gpu_status);
     emscripten_set_main_loop(tick, 60, 0);
     return 0;
