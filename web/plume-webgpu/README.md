@@ -15,13 +15,13 @@ This directory contains a staged backend prototype and patches for the pinned pl
 - plume_command_queue.h/.cpp records WebGPU command buffers, render passes, graphics-pipeline binding, vertex/index-buffer binding, non-indexed and indexed draw calls, color clears, viewport/scissor state, and buffer-to-buffer copies. Compute, descriptors, depth/stencil, texture copies, barriers, and advanced operations remain unsupported.
 - plume_swapchain.h/.cpp creates a canvas WGPUSurface and uses a stable plume texture wrapper whose native WGPU surface texture is refreshed on every acquire. Framebuffers create a fresh texture view for each render pass, then the surface image is presented and released.
 - plume_format_mapping.h/.cpp maps a conservative subset of plume texture formats to WebGPU formats; unsupported formats are rejected.
-- plume_pipeline.h/.cpp adds restricted graphics-pipeline creation for WGSL `vs_main`/`fs_main`, one color target, supported float vertex formats, and contiguous per-vertex input slots. Unsupported states are rejected.
-- plume_shader.h/.cpp adds an explicit WGSL-only RenderShader wrapper factory. It is deliberately separate from RenderDevice::createShader(), because the pinned plume shader-format enum has no WGSL value; existing UNKNOWN/DXIL/SPIR-V/Metal formats are not misinterpreted.
+- plume_pipeline.h/.cpp adds restricted graphics-pipeline creation for WGSL/SPIR-V modules, one color target, common float/normalized/half-float vertex formats, per-vertex input slots, and common blend factors/operations. Pipelines with descriptor layouts, depth/stencil, or unsupported state are rejected.
+- plume_shader.h/.cpp provides an explicit WGSL factory for tests and a separate SPIR-V module factory for the pinned plume shader cache. SPIR-V module creation compiles, but browser runtime acceptance is not verified.
 - shaders/basic_vertex_color.wgsl is the minimal vertex-color shader source for the first pipeline test.
 
 ## Explicit limitations
 
-This is not a playable browser port. The first graphics path is deliberately narrow: one acquired canvas color target, WGSL shaders with fixed `vs_main`/`fs_main` entry points, no pipeline layout or bind groups, no blend/depth/stencil state, and float vertex attributes with contiguous per-vertex slots. Color clearing, viewport/scissor, indexed and non-indexed draws are wired for that slice. Device-owned texture creation, descriptors, normal plume shader-format creation, samplers, compute/raytracing, depth/stencil, texture copies, barriers, fences, semaphores, and query pools are unsupported. The standalone C++ canvas smoke test is separate from this plume adapter. Synchronous plume waits and some native memory semantics do not map directly to WebGPU.
+This is not a playable browser port. The first graphics path is deliberately narrow: one acquired canvas color target, WGSL fallback entry points or SPIR-V shaders with their supplied entry-point names, no pipeline layout or bind groups, no blend/depth/stencil state, and float vertex attributes with contiguous per-vertex slots. Color clearing, viewport/scissor, indexed and non-indexed draws are wired for that slice. Device-owned texture creation, descriptors, normal plume shader-format creation, samplers, compute/raytracing, depth/stencil, texture copies, barriers, fences, semaphores, and query pools are unsupported. The standalone C++ canvas smoke test is separate from this plume adapter. Synchronous plume waits and some native memory semantics do not map directly to WebGPU.
 
 The browser renderer has not been connected to the game's Video::CreateHostDevice() startup path. No game data is loaded, and no playable WebAssembly build exists.
 
@@ -58,6 +58,6 @@ The CMake patch is only a source-selection scaffold. The new CI workflow is inte
 ## Verification status
 
 - Emscripten 3.1.64 WebGPU header enum and selected C function signatures were inspected for the format, buffer, command submission, and surface paths.
-- The Emscripten 3.1.64 WebGPU C header was checked for the render-pass, buffer-binding, draw, and pipeline API signatures used by this slice.
-- The GitHub Actions workflow compiles the staged plume adapter against the pinned plume revision; check its latest run for the actual compiler result.
-- No browser runtime or game boot has been verified.
+- The Emscripten 3.1.64 WebGPU C header was checked for the render-pass, buffer-binding, draw, pipeline, and SPIR-V descriptor signatures used by this slice.
+- GitHub Actions has successfully compiled the plume adapter against the pinned plume revision, including its SPIR-V module factory. Later changes are rechecked by the same workflow.
+- Compilation does not prove that a browser accepts SPIR-V shader modules; no browser runtime or game boot has been verified.
