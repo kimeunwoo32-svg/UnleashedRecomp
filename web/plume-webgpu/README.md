@@ -21,7 +21,7 @@ This directory contains a staged backend prototype and patches for the pinned pl
 
 ## Explicit limitations
 
-This is not a playable browser port. The first graphics path is deliberately narrow: one acquired canvas color target, WGSL fallback entry points or SPIR-V shaders with their supplied entry-point names, no pipeline layout or bind groups, no blend/depth/stencil state, and float vertex attributes with contiguous per-vertex slots. Color clearing, viewport/scissor, indexed and non-indexed draws are wired for that slice. Device-owned texture creation, descriptors, normal plume shader-format creation, samplers, compute/raytracing, depth/stencil, texture copies, barriers, fences, semaphores, and query pools are unsupported. The standalone C++ canvas smoke test is separate from this plume adapter. Synchronous plume waits and some native memory semantics do not map directly to WebGPU.
+This is not a playable browser port. The first graphics path is deliberately narrow: one acquired canvas color target, WGSL fallback entry points or SPIR-V shaders with their supplied entry-point names, no pipeline layout or bind groups, no depth/stencil state, and per-vertex attributes using the mapped float, half-float, normalized, and integer formats. Color clearing, viewport/scissor, indexed and non-indexed draws, common blend operations, and vertex/index buffer binding are wired for that slice. Blend-constant factors are rejected because plume has no blend-constant setter in this interface. Device-owned texture creation, descriptors, normal plume shader-format creation, samplers, compute/raytracing, depth/stencil, texture copies, barriers, fences, semaphores, and query pools are unsupported. The standalone C++ canvas smoke test is separate from this plume adapter. Synchronous plume waits and some native memory semantics do not map directly to WebGPU.
 
 The browser renderer has not been connected to the game's Video::CreateHostDevice() startup path. No game data is loaded, and no playable WebAssembly build exists.
 
@@ -57,7 +57,6 @@ The CMake patch is only a source-selection scaffold. The new CI workflow is inte
 
 ## Verification status
 
-- Emscripten 3.1.64 WebGPU header enum and selected C function signatures were inspected for the format, buffer, command submission, and surface paths.
 - The Emscripten 3.1.64 WebGPU C header was checked for the render-pass, buffer-binding, draw, pipeline, and SPIR-V descriptor signatures used by this slice.
-- GitHub Actions has successfully compiled the plume adapter against the pinned plume revision, including its SPIR-V module factory. Later changes are rechecked by the same workflow.
+- GitHub Actions has successfully compiled the plume adapter against the pinned plume revision, including the SPIR-V module factory and the first render-pass/draw path. Later changes are rechecked by the same workflow.
 - Compilation does not prove that a browser accepts SPIR-V shader modules; no browser runtime or game boot has been verified.
