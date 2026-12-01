@@ -9,6 +9,21 @@
 namespace plume_webgpu {
 namespace {
 
+class LogicalFence final : public plume::RenderCommandFence {};
+class LogicalSemaphore final : public plume::RenderCommandSemaphore {};
+
+class QueryPool final : public plume::RenderQueryPool {
+public:
+    explicit QueryPool(uint32_t queryCount) : results_(queryCount, 0) {}
+    void queryResults() override {}
+    const uint64_t* getResults() const override { return results_.data(); }
+    uint32_t getCount() const override {
+        return static_cast<uint32_t>(results_.size());
+    }
+private:
+    std::vector<uint64_t> results_;
+};
+
 class Pool final : public plume::RenderPool {
 public:
     Pool(WGPUDevice device, WGPUQueue queue) : device_(device), queue_(queue) {}
@@ -60,12 +75,18 @@ std::unique_ptr<plume::RenderPool> Device::createPool(const plume::RenderPoolDes
     return std::make_unique<Pool>(device_, queue_);
 }
 std::unique_ptr<plume::RenderPipelineLayout> Device::createPipelineLayout(const plume::RenderPipelineLayoutDesc&) { return nullptr; }
-std::unique_ptr<plume::RenderCommandFence> Device::createCommandFence() { return nullptr; }
-std::unique_ptr<plume::RenderCommandSemaphore> Device::createCommandSemaphore() { return nullptr; }
+std::unique_ptr<plume::RenderCommandFence> Device::createCommandFence() {
+    return std::make_unique<LogicalFence>();
+}
+std::unique_ptr<plume::RenderCommandSemaphore> Device::createCommandSemaphore() {
+    return std::make_unique<LogicalSemaphore>();
+}
 std::unique_ptr<plume::RenderFramebuffer> Device::createFramebuffer(const plume::RenderFramebufferDesc& desc) {
     return plume_webgpu::createFramebuffer(desc);
 }
-std::unique_ptr<plume::RenderQueryPool> Device::createQueryPool(uint32_t) { return nullptr; }
+std::unique_ptr<plume::RenderQueryPool> Device::createQueryPool(uint32_t queryCount) {
+    return std::make_unique<QueryPool>(queryCount);
+}
 void Device::setBottomLevelASBuildInfo(plume::RenderBottomLevelASBuildInfo&, const plume::RenderBottomLevelASMesh*, uint32_t, bool, bool) {}
 void Device::setTopLevelASBuildInfo(plume::RenderTopLevelASBuildInfo&, const plume::RenderTopLevelASInstance*, uint32_t, bool, bool) {}
 void Device::setShaderBindingTableInfo(plume::RenderShaderBindingTableInfo&, const plume::RenderShaderBindingGroups&, const plume::RenderPipeline*, plume::RenderDescriptorSet**, uint32_t) {}
