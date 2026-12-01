@@ -41,7 +41,7 @@ GraphicsPipeline::~GraphicsPipeline() {
 }
 
 void GraphicsPipeline::setName(const std::string& name) {
-    (void)name; // No portable label setter in the pinned Emscripten C API.
+    if (pipeline_) wgpuRenderPipelineSetLabel(pipeline_, name.c_str());
 }
 
 plume::RenderPipelineProgram GraphicsPipeline::getProgram(const std::string& name) const {
