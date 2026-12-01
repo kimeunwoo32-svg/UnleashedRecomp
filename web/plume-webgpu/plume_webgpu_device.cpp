@@ -5,17 +5,18 @@ namespace {
 
 class Pool final : public plume::RenderPool {
 public:
-    explicit Pool(Device* device) : device_(device) {}
+    Pool(WGPUDevice device, WGPUQueue queue) : device_(device), queue_(queue) {}
     std::unique_ptr<plume::RenderBuffer> createBuffer(
         const plume::RenderBufferDesc& desc) override {
-        return device_ ? device_->createBuffer(desc) : nullptr;
+        return Buffer::create(device_, queue_, desc);
     }
     std::unique_ptr<plume::RenderTexture> createTexture(
         const plume::RenderTextureDesc&) override {
         return nullptr;
     }
 private:
-    Device* device_ = nullptr; // Device outlives pools created from it.
+    WGPUDevice device_ = nullptr; // Borrowed from the browser host.
+    WGPUQueue queue_ = nullptr;   // Borrowed from the browser host.
 };
 
 } // namespace
@@ -44,7 +45,7 @@ std::unique_ptr<plume::RenderBuffer> Device::createBuffer(const plume::RenderBuf
 std::unique_ptr<plume::RenderTexture> Device::createTexture(const plume::RenderTextureDesc&) { return nullptr; }
 std::unique_ptr<plume::RenderAccelerationStructure> Device::createAccelerationStructure(const plume::RenderAccelerationStructureDesc&) { return nullptr; }
 std::unique_ptr<plume::RenderPool> Device::createPool(const plume::RenderPoolDesc&) {
-    return std::make_unique<Pool>(this);
+    return std::make_unique<Pool>(device_, queue_);
 }
 std::unique_ptr<plume::RenderPipelineLayout> Device::createPipelineLayout(const plume::RenderPipelineLayoutDesc&) { return nullptr; }
 std::unique_ptr<plume::RenderCommandFence> Device::createCommandFence() { return nullptr; }
