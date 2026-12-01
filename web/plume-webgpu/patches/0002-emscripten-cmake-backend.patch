@@ -22,7 +22,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
      enable_language(OBJC OBJCXX)
  endif()
  
-@@ -44,13 +46,34 @@
+@@ -44,13 +46,36 @@
  message(STATUS "Plume - Building examples: ${PLUME_BUILD_EXAMPLES}")
  
  # Basic source files that are always included
