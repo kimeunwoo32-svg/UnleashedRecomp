@@ -11,9 +11,6 @@ bool toWebGPUTextureFormat(plume::RenderFormat source,
     case plume::RenderFormat::R16G16B16A16_FLOAT:
         destination = WGPUTextureFormat_RGBA16Float;
         return true;
-    case plume::RenderFormat::R16G16B16A16_UNORM:
-        destination = WGPUTextureFormat_RGBA16Unorm;
-        return true;
     case plume::RenderFormat::R32G32_FLOAT:
         destination = WGPUTextureFormat_RG32Float;
         return true;
@@ -55,9 +52,6 @@ bool fromWebGPUTextureFormat(WGPUTextureFormat source,
         return true;
     case WGPUTextureFormat_RGBA16Float:
         destination = plume::RenderFormat::R16G16B16A16_FLOAT;
-        return true;
-    case WGPUTextureFormat_RGBA16Unorm:
-        destination = plume::RenderFormat::R16G16B16A16_UNORM;
         return true;
     case WGPUTextureFormat_RG32Float:
         destination = plume::RenderFormat::R32G32_FLOAT;
