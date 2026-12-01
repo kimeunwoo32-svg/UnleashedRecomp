@@ -2,6 +2,7 @@
 #include "plume_command_queue.h"
 #include "plume_swapchain.h"
 #include "plume_pipeline.h"
+#include "plume_shader.h"
 
 #include <utility>
 
@@ -34,7 +35,9 @@ Device::Device(WGPUInstance instance, WGPUDevice device, WGPUQueue queue)
 }
 
 std::unique_ptr<plume::RenderDescriptorSet> Device::createDescriptorSet(const plume::RenderDescriptorSetDesc&) { return nullptr; }
-std::unique_ptr<plume::RenderShader> Device::createShader(const void*, uint64_t, const char*, plume::RenderShaderFormat) { return nullptr; }
+std::unique_ptr<plume::RenderShader> Device::createShader(const void* data, uint64_t size, const char* entryPointName, plume::RenderShaderFormat format) {
+    return plume_webgpu::createSPIRVShader(device_, data, size, entryPointName, format);
+}
 std::unique_ptr<plume::RenderSampler> Device::createSampler(const plume::RenderSamplerDesc&) { return nullptr; }
 std::unique_ptr<plume::RenderPipeline> Device::createComputePipeline(const plume::RenderComputePipelineDesc&) { return nullptr; }
 std::unique_ptr<plume::RenderPipeline> Device::createGraphicsPipeline(const plume::RenderGraphicsPipelineDesc& desc) {
