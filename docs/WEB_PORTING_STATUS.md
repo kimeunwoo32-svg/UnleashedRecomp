@@ -11,6 +11,7 @@ It is not an upstream contribution.
 - [x] Add a GitHub Actions workflow to compile the smoke test (first CI run still needs verification).
 - [x] Add a WebGPU WGSL triangle diagnostic and browser keyboard/Gamepad API checks to the isolated test shell.
 - [x] Bridge browser arrow-key state into the C++ WebAssembly smoke-test loop.
+- [x] Expand the standalone WebGPU diagnostic to cover vertex/index buffers, an explicit uniform bind-group layout, a depth texture, and an indexed draw.
 - [x] Map the native source groups, desktop-only dependencies, shader build steps, and proposed browser platform boundaries in `docs/WEB_PORTING_ARCHITECTURE.md`.
 - [x] Inspect the exact pinned plume submodule revision and document the WebGPU backend gap in `docs/WEBGPU_BACKEND_FEASIBILITY.md`.
 - [ ] Replace platform-specific startup, filesystem, input, audio, and windowing code.
