@@ -1,6 +1,7 @@
 #include "plume_command_queue.h"
 #include "plume_swapchain.h"
 
+#include <algorithm>
 #include <utility>
 
 #include <vector>
