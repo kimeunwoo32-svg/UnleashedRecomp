@@ -13,11 +13,14 @@ namespace plume_webgpu {
 
 class Sampler final : public plume::RenderSampler {
 public:
-    explicit Sampler(WGPUSampler sampler) : sampler_(sampler) {}
+    explicit Sampler(WGPUSampler sampler, bool comparison = false)
+        : sampler_(sampler), comparison_(comparison) {}
     ~Sampler() override;
     WGPUSampler handle() const { return sampler_; }
+    bool isComparison() const { return comparison_; }
 private:
     WGPUSampler sampler_ = nullptr;
+    bool comparison_ = false;
 };
 
 std::unique_ptr<plume::RenderSampler> createSampler(
@@ -42,7 +45,7 @@ public:
 
     WGPUBindGroup handle() const { return bindGroup_; }
 
-private:
+public:
     enum class Kind { Buffer, Texture, Sampler };
     struct Slot {
         uint32_t descriptorIndex = 0;
@@ -53,6 +56,7 @@ private:
         bool assigned = false;
     };
 
+private:
     DescriptorSet(WGPUDevice device, WGPUBindGroupLayout layout,
                   std::vector<Slot> slots);
     bool rebuildBindGroup();
