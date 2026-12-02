@@ -88,6 +88,9 @@ private:
     WGPUCommandBuffer commandBuffer_ = nullptr; // Owned until submitted.
     WGPURenderPassEncoder renderPass_ = nullptr; // Owned while the pass is active.
     WGPUTextureView activeColorView_ = nullptr; // Owned for the active pass.
+    WGPUTextureView activeDepthView_ = nullptr; // Owned for the active pass.
+    bool pendingDepthClear_ = false;
+    float pendingDepthClearValue_ = 1.0f;
     const Framebuffer* framebuffer_ = nullptr; // Borrowed for this command recording.
     const GraphicsPipeline* pipeline_ = nullptr; // Borrowed.
     std::vector<BoundVertexBuffer> vertexBuffers_;
