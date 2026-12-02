@@ -445,7 +445,9 @@ void CommandList::copyTextureRegion(
         uint32_t destinationWidth = 0, destinationHeight = 0;
         if (!mipExtent(dstTexture, dstLocation.subresource.mipLevel,
                        destinationWidth, destinationHeight) ||
+            dstTexture->isDepth() || srcTexture->isDepth() ||
             dstLocation.subresource.arrayIndex >= dstTexture->arraySize() ||
+            dstZ != 0 || dstLocation.subresource.arrayIndex + dstZ >= dstTexture->arraySize() ||
             dstX > destinationWidth || copyWidth > destinationWidth - dstX ||
             dstY > destinationHeight || copyHeight > destinationHeight - dstY ||
             dstZ != 0 || dstTexture->format() != srcTexture->format()) {
@@ -480,7 +482,9 @@ void CommandList::copyTextureRegion(
             bytesPerRow * footprint.height * footprint.depth;
         if (!mipExtent(dstTexture, dstLocation.subresource.mipLevel,
                        destinationWidth, destinationHeight) ||
+            dstTexture->isDepth() ||
             dstLocation.subresource.arrayIndex >= dstTexture->arraySize() ||
+            dstZ != 0 || dstLocation.subresource.arrayIndex + dstZ >= dstTexture->arraySize() ||
             dstTexture->format() != footprint.format ||
             dstX > destinationWidth || copyWidth > destinationWidth - dstX ||
             dstY > destinationHeight || copyHeight > destinationHeight - dstY ||
@@ -518,6 +522,7 @@ void CommandList::copyTextureRegion(
             bytesPerRow * footprint.height * footprint.depth;
         if (!mipExtent(srcTexture, srcLocation.subresource.mipLevel,
                        sourceWidth, sourceHeight) ||
+            srcTexture->isDepth() || dstX != 0 || dstY != 0 || dstZ != 0 ||
             srcLocation.subresource.arrayIndex >= srcTexture->arraySize() ||
             srcTexture->format() != footprint.format ||
             footprint.width < copyWidth || footprint.height < copyHeight ||
