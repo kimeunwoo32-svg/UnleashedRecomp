@@ -5,6 +5,7 @@
 #include "plume_pipeline.h"
 #include "plume_swapchain.h"
 #include "plume_texture.h"
+#include "plume_bindings.h"
 
 #include <webgpu/webgpu.h>
 
@@ -94,6 +95,8 @@ private:
     const Framebuffer* framebuffer_ = nullptr; // Borrowed for this command recording.
     const GraphicsPipeline* pipeline_ = nullptr; // Borrowed.
     std::vector<BoundVertexBuffer> vertexBuffers_;
+    const PipelineLayout* graphicsLayout_ = nullptr; // Borrowed.
+    std::vector<WGPUBindGroup> graphicsBindGroups_; // Borrowed from descriptor sets.
     WGPUBuffer indexBuffer_ = nullptr; // Borrowed through Buffer.
     uint64_t indexOffset_ = 0;
     uint64_t indexSize_ = 0;
