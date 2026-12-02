@@ -23,7 +23,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
      enable_language(OBJC OBJCXX)
  endif()
  
-@@ -44,12 +46,37 @@
+@@ -44,12 +46,39 @@
  message(STATUS "Plume - Building examples: ${PLUME_BUILD_EXAMPLES}")
  
  # Basic source files that are always included
@@ -66,7 +66,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
 +elseif(APPLE)
      list(APPEND PLUME_SOURCES
          plume_metal.cpp
-@@ -67,5 +92,10 @@
+@@ -67,5 +94,10 @@
  
  # Create target
  add_library(plume STATIC ${PLUME_SOURCES})
