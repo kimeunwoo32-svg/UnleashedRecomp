@@ -32,6 +32,11 @@ public:
     uint64_t size() const { return desc_.size; }
     bool supportsVertexUsage() const { return (desc_.flags & plume::RenderBufferFlag::VERTEX) != 0; }
     bool supportsIndexUsage() const { return (desc_.flags & plume::RenderBufferFlag::INDEX) != 0; }
+    bool supportsConstantUsage() const { return (desc_.flags & plume::RenderBufferFlag::CONSTANT) != 0; }
+    bool supportsStorageUsage() const {
+        return (desc_.flags & (plume::RenderBufferFlag::STORAGE |
+                               plume::RenderBufferFlag::UNORDERED_ACCESS)) != 0;
+    }
     bool supportsCopySource() const { return buffer_ != nullptr; }
     bool supportsCopyDestination() const { return buffer_ != nullptr; }
 
