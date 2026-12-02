@@ -61,9 +61,10 @@ std::unique_ptr<Texture> Texture::create(
         return nullptr;
     }
 
-    WGPUTextureUsageFlags usage =
-        WGPUTextureUsage_CopySrc | WGPUTextureUsage_CopyDst |
-        WGPUTextureUsage_TextureBinding;
+    WGPUTextureUsageFlags usage = WGPUTextureUsage_TextureBinding;
+    if (!depth) {
+        usage |= WGPUTextureUsage_CopySrc | WGPUTextureUsage_CopyDst;
+    }
     if ((desc.flags & (plume::RenderTextureFlag::RENDER_TARGET |
                        plume::RenderTextureFlag::DEPTH_TARGET)) != 0) {
         usage |= WGPUTextureUsage_RenderAttachment;
