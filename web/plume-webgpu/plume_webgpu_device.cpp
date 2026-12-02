@@ -4,64 +4,12 @@
 #include "plume_pipeline.h"
 #include "plume_shader.h"
 #include "plume_texture.h"
+#include "plume_bindings.h"
 
 #include <utility>
 
 namespace plume_webgpu {
 namespace {
-
-bool mapFilter(plume::RenderFilter source, WGPUFilterMode& target) {
-    switch (source) {
-    case plume::RenderFilter::NEAREST: target = WGPUFilterMode_Nearest; return true;
-    case plume::RenderFilter::LINEAR: target = WGPUFilterMode_Linear; return true;
-    default: return false;
-    }
-}
-
-bool mapMipmapMode(plume::RenderMipmapMode source, WGPUMipmapFilterMode& target) {
-    switch (source) {
-    case plume::RenderMipmapMode::NEAREST: target = WGPUMipmapFilterMode_Nearest; return true;
-    case plume::RenderMipmapMode::LINEAR: target = WGPUMipmapFilterMode_Linear; return true;
-    default: return false;
-    }
-}
-
-bool mapAddressMode(plume::RenderTextureAddressMode source, WGPUAddressMode& target) {
-    switch (source) {
-    case plume::RenderTextureAddressMode::WRAP: target = WGPUAddressMode_Repeat; return true;
-    case plume::RenderTextureAddressMode::MIRROR: target = WGPUAddressMode_MirrorRepeat; return true;
-    case plume::RenderTextureAddressMode::CLAMP: target = WGPUAddressMode_ClampToEdge; return true;
-    default: return false;
-    }
-}
-
-bool mapComparison(plume::RenderComparisonFunction source, WGPUCompareFunction& target) {
-    switch (source) {
-    case plume::RenderComparisonFunction::NEVER: target = WGPUCompareFunction_Never; return true;
-    case plume::RenderComparisonFunction::LESS: target = WGPUCompareFunction_Less; return true;
-    case plume::RenderComparisonFunction::EQUAL: target = WGPUCompareFunction_Equal; return true;
-    case plume::RenderComparisonFunction::LESS_EQUAL: target = WGPUCompareFunction_LessEqual; return true;
-    case plume::RenderComparisonFunction::GREATER: target = WGPUCompareFunction_Greater; return true;
-    case plume::RenderComparisonFunction::NOT_EQUAL: target = WGPUCompareFunction_NotEqual; return true;
-    case plume::RenderComparisonFunction::GREATER_EQUAL: target = WGPUCompareFunction_GreaterEqual; return true;
-    case plume::RenderComparisonFunction::ALWAYS: target = WGPUCompareFunction_Always; return true;
-    default: return false;
-    }
-}
-
-class Sampler final : public plume::RenderSampler {
-public:
-    explicit Sampler(WGPUSampler sampler) : sampler_(sampler) {}
-    ~Sampler() override {
-        if (sampler_) {
-            wgpuSamplerRelease(sampler_);
-            sampler_ = nullptr;
-        }
-    }
-    WGPUSampler handle() const { return sampler_; }
-private:
-    WGPUSampler sampler_ = nullptr;
-};
 
 class LogicalFence final : public plume::RenderCommandFence {};
 class LogicalSemaphore final : public plume::RenderCommandSemaphore {};
@@ -103,54 +51,14 @@ Device::Device(WGPUInstance instance, WGPUDevice device, WGPUQueue queue)
     // mapped to a concrete WebGPU feature/limit.
 }
 
-std::unique_ptr<plume::RenderDescriptorSet> Device::createDescriptorSet(const plume::RenderDescriptorSetDesc&) { return nullptr; }
+std::unique_ptr<plume::RenderDescriptorSet> Device::createDescriptorSet(const plume::RenderDescriptorSetDesc& desc) {
+    return DescriptorSet::create(device_, desc);
+}
 std::unique_ptr<plume::RenderShader> Device::createShader(const void* data, uint64_t size, const char* entryPointName, plume::RenderShaderFormat format) {
     return plume_webgpu::createSPIRVShader(device_, data, size, entryPointName, format);
 }
 std::unique_ptr<plume::RenderSampler> Device::createSampler(const plume::RenderSamplerDesc& desc) {
-    if (!device_ || desc.mipLODBias != 0.0f || desc.minLOD < 0.0f ||
-        desc.maxLOD < desc.minLOD || desc.addressU == plume::RenderTextureAddressMode::BORDER ||
-        desc.addressV == plume::RenderTextureAddressMode::BORDER ||
-        desc.addressW == plume::RenderTextureAddressMode::BORDER ||
-        desc.addressU == plume::RenderTextureAddressMode::MIRROR_ONCE ||
-        desc.addressV == plume::RenderTextureAddressMode::MIRROR_ONCE ||
-        desc.addressW == plume::RenderTextureAddressMode::MIRROR_ONCE) {
-        return nullptr;
-    }
-
-    WGPUSamplerDescriptor samplerDesc{};
-    if (!mapFilter(desc.minFilter, samplerDesc.minFilter) ||
-        !mapFilter(desc.magFilter, samplerDesc.magFilter) ||
-        !mapMipmapMode(desc.mipmapMode, samplerDesc.mipmapFilter) ||
-        !mapAddressMode(desc.addressU, samplerDesc.addressModeU) ||
-        !mapAddressMode(desc.addressV, samplerDesc.addressModeV) ||
-        !mapAddressMode(desc.addressW, samplerDesc.addressModeW)) {
-        return nullptr;
-    }
-
-    if (desc.anisotropyEnabled) {
-        if (desc.maxAnisotropy < 2 || desc.maxAnisotropy > 16 ||
-            desc.minFilter != plume::RenderFilter::LINEAR ||
-            desc.magFilter != plume::RenderFilter::LINEAR ||
-            desc.mipmapMode != plume::RenderMipmapMode::LINEAR) {
-            return nullptr;
-        }
-        samplerDesc.maxAnisotropy = static_cast<uint16_t>(desc.maxAnisotropy);
-    } else {
-        samplerDesc.maxAnisotropy = 1;
-    }
-
-    samplerDesc.lodMinClamp = desc.minLOD;
-    samplerDesc.lodMaxClamp = desc.maxLOD;
-    samplerDesc.compare = WGPUCompareFunction_Undefined;
-    if (desc.comparisonEnabled &&
-        !mapComparison(desc.comparisonFunc, samplerDesc.compare)) {
-        return nullptr;
-    }
-
-    WGPUSampler sampler = wgpuDeviceCreateSampler(device_, &samplerDesc);
-    if (!sampler) return nullptr;
-    return std::make_unique<Sampler>(sampler);
+    return plume_webgpu::createSampler(device_, desc);
 }
 std::unique_ptr<plume::RenderPipeline> Device::createComputePipeline(const plume::RenderComputePipelineDesc&) { return nullptr; }
 std::unique_ptr<plume::RenderPipeline> Device::createGraphicsPipeline(const plume::RenderGraphicsPipelineDesc& desc) {
@@ -174,7 +82,9 @@ std::unique_ptr<plume::RenderPool> Device::createPool(const plume::RenderPoolDes
     if (!device_ || !queue_) return nullptr;
     return std::make_unique<Pool>(device_, queue_);
 }
-std::unique_ptr<plume::RenderPipelineLayout> Device::createPipelineLayout(const plume::RenderPipelineLayoutDesc&) { return nullptr; }
+std::unique_ptr<plume::RenderPipelineLayout> Device::createPipelineLayout(const plume::RenderPipelineLayoutDesc& desc) {
+    return PipelineLayout::create(device_, desc);
+}
 std::unique_ptr<plume::RenderCommandFence> Device::createCommandFence() {
     return std::make_unique<LogicalFence>();
 }
