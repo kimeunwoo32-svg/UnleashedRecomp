@@ -37,6 +37,12 @@ public:
     uint32_t arraySize() const { return desc_.arraySize; }
     plume::RenderFormat format() const { return desc_.format; }
     bool isDepth() const { return depth_; }
+    bool isRenderTarget() const {
+        return (desc_.flags & plume::RenderTextureFlag::RENDER_TARGET) != 0;
+    }
+    bool isDepthTarget() const {
+        return depth_ && (desc_.flags & plume::RenderTextureFlag::DEPTH_TARGET) != 0;
+    }
 
 private:
     Texture(WGPUTexture texture, plume::RenderTextureDesc desc,
