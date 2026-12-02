@@ -4,6 +4,7 @@
 #include "plume_buffer.h"
 #include "plume_pipeline.h"
 #include "plume_swapchain.h"
+#include "plume_texture.h"
 
 #include <webgpu/webgpu.h>
 
