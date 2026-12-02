@@ -2,6 +2,7 @@
 
 #include "plume_render_interface.h"
 #include "plume_format_mapping.h"
+#include "plume_texture.h"
 
 #include <webgpu/webgpu.h>
 
@@ -34,14 +35,23 @@ private:
 
 class Framebuffer final : public plume::RenderFramebuffer {
 public:
-    explicit Framebuffer(const SurfaceTexture& texture);
+    Framebuffer(const plume::RenderTexture* colorTexture,
+                const plume::RenderTexture* depthTexture,
+                bool depthReadOnly, uint32_t width, uint32_t height);
     ~Framebuffer() override = default;
-    uint32_t getWidth() const override { return texture_ ? texture_->width() : 0; }
-    uint32_t getHeight() const override { return texture_ ? texture_->height() : 0; }
+    uint32_t getWidth() const override { return width_; }
+    uint32_t getHeight() const override { return height_; }
     WGPUTextureView createColorView() const;
-    bool isValid() const { return texture_ != nullptr; }
+    WGPUTextureView createDepthView() const;
+    bool hasDepth() const { return depthTexture_ != nullptr; }
+    bool depthReadOnly() const { return depthReadOnly_; }
+    bool isValid() const { return colorTexture_ != nullptr; }
 private:
-    const SurfaceTexture* texture_ = nullptr;
+    const plume::RenderTexture* colorTexture_ = nullptr; // Borrowed.
+    const plume::RenderTexture* depthTexture_ = nullptr; // Borrowed.
+    bool depthReadOnly_ = false;
+    uint32_t width_ = 0;
+    uint32_t height_ = 0;
 };
 
 std::unique_ptr<plume::RenderFramebuffer> createFramebuffer(
