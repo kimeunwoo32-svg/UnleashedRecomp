@@ -4,8 +4,8 @@ Subject: [PATCH 2/2] plume: isolate browser backend from native renderers and in
 Pinned base: renderbag/plume 11926860e878e68626ea99ec88562ce2b8badc4f
 
 Copy the companion source files from web/plume-webgpu/ into the pinned plume
-source directory before applying this patch. The current slice supports buffer creation/copies and basic canvas
-surface acquisition/presentation; the first WGSL graphics path now supports one color target and direct draw commands; textures, descriptors, game-specific shader layouts, and advanced GPU features remain unsupported.
+source directory before applying this patch. The current slice supports buffer and 2D texture allocation/copies, basic canvas
+surface acquisition/presentation, and a restricted WGSL/SPIR-V graphics path with one color target. Descriptor sets, game-specific shader layouts, and advanced GPU features remain unsupported.
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
 --- a/CMakeLists.txt
