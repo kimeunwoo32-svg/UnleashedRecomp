@@ -88,10 +88,22 @@ bool makeBindGroupLayoutEntry(const plume::RenderDescriptorRange& range,
         entry.texture.multisampled = false;
         if (slot) slot->kind = DescriptorSet::Kind::Texture;
         return true;
-    case plume::RenderDescriptorRangeType::SAMPLER:
+    case plume::RenderDescriptorRangeType::SAMPLER: {
         entry.sampler.type = WGPUSamplerBindingType_Filtering;
-        if (slot) slot->kind = DescriptorSet::Kind::Sampler;
+        if (range.immutableSampler) {
+            const auto* immutable =
+                dynamic_cast<const Sampler*>(range.immutableSampler[0]);
+            if (!immutable || !immutable->handle()) return false;
+            entry.sampler.type = immutable->isComparison()
+                ? WGPUSamplerBindingType_Comparison
+                : WGPUSamplerBindingType_Filtering;
+        }
+        if (slot) {
+            slot->kind = DescriptorSet::Kind::Sampler;
+            slot->samplerType = entry.sampler.type;
+        }
         return true;
+    }
     default:
         return false;
     }
@@ -155,7 +167,7 @@ std::unique_ptr<plume::RenderSampler> createSampler(
 
     WGPUSampler sampler = wgpuDeviceCreateSampler(device, &samplerDesc);
     if (!sampler) return nullptr;
-    return std::make_unique<Sampler>(sampler);
+    return std::make_unique<Sampler>(sampler, desc.comparisonEnabled);
 }
 
 DescriptorSet::DescriptorSet(WGPUDevice device, WGPUBindGroupLayout layout,
@@ -284,6 +296,11 @@ void DescriptorSet::setBuffer(
 
     const uint64_t size = bufferSize == 0 ? buffer->size() : bufferSize;
     if (size == 0 || size > buffer->size() || (size & 3u) != 0) return;
+    if (found->bufferType == WGPUBufferBindingType_Uniform &&
+        !buffer->supportsConstantUsage()) return;
+    if ((found->bufferType == WGPUBufferBindingType_Storage ||
+         found->bufferType == WGPUBufferBindingType_ReadOnlyStorage) &&
+        !buffer->supportsStorageUsage()) return;
 
     if (found->assigned && found->entry.buffer) {
         wgpuBufferRelease(found->entry.buffer);
@@ -345,7 +362,9 @@ void DescriptorSet::setSampler(
             return slot.descriptorIndex == descriptorIndex &&
                    slot.kind == Kind::Sampler;
         });
-    if (found == slots_.end()) return;
+    if (found == slots_.end() ||
+        sampler->isComparison() !=
+            (found->samplerType == WGPUSamplerBindingType_Comparison)) return;
 
     if (found->assigned && found->entry.sampler) {
         wgpuSamplerRelease(found->entry.sampler);
