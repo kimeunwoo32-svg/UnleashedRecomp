@@ -37,6 +37,8 @@ void CommandList::begin() {
     pipeline_ = nullptr;
     hasViewport_ = false;
     hasScissor_ = false;
+    pendingDepthClear_ = false;
+    pendingDepthClearValue_ = 1.0f;
     WGPUCommandEncoderDescriptor desc{};
     encoder_ = wgpuDeviceCreateCommandEncoder(device_, &desc);
     recording_ = encoder_ != nullptr;
@@ -97,14 +99,46 @@ bool CommandList::beginRenderPass(bool clear, const plume::RenderColor& color) {
     colorAttachment.clearValue.b = color.b;
     colorAttachment.clearValue.a = color.a;
 
+    WGPURenderPassDepthStencilAttachment depthAttachment{};
+    const bool hasDepth = framebuffer_->hasDepth();
+    if (hasDepth) {
+        activeDepthView_ = framebuffer_->createDepthView();
+        if (!activeDepthView_ || (pendingDepthClear_ && framebuffer_->depthReadOnly())) {
+            rejectUnsupported();
+            endRenderPass();
+            return false;
+        }
+        depthAttachment.view = activeDepthView_;
+        depthAttachment.depthReadOnly = framebuffer_->depthReadOnly();
+        if (depthAttachment.depthReadOnly) {
+            depthAttachment.depthLoadOp = WGPULoadOp_Undefined;
+            depthAttachment.depthStoreOp = WGPUStoreOp_Undefined;
+        } else {
+            depthAttachment.depthLoadOp =
+                pendingDepthClear_ ? WGPULoadOp_Clear : WGPULoadOp_Load;
+            depthAttachment.depthStoreOp = WGPUStoreOp_Store;
+            depthAttachment.depthClearValue = pendingDepthClearValue_;
+        }
+        depthAttachment.stencilLoadOp = WGPULoadOp_Undefined;
+        depthAttachment.stencilStoreOp = WGPUStoreOp_Undefined;
+        depthAttachment.stencilReadOnly = true;
+    } else if (pendingDepthClear_) {
+        rejectUnsupported();
+        endRenderPass();
+        return false;
+    }
+
     WGPURenderPassDescriptor passDesc{};
     passDesc.colorAttachmentCount = 1;
     passDesc.colorAttachments = &colorAttachment;
+    passDesc.depthStencilAttachment = hasDepth ? &depthAttachment : nullptr;
     renderPass_ = wgpuCommandEncoderBeginRenderPass(encoder_, &passDesc);
     if (!renderPass_) {
         rejectUnsupported();
+        endRenderPass();
         return false;
     }
+    pendingDepthClear_ = false;
     applyRenderState();
     return true;
 }
@@ -118,6 +152,10 @@ void CommandList::endRenderPass() {
     if (activeColorView_) {
         wgpuTextureViewRelease(activeColorView_);
         activeColorView_ = nullptr;
+    }
+    if (activeDepthView_) {
+        wgpuTextureViewRelease(activeDepthView_);
+        activeDepthView_ = nullptr;
     }
 }
 
@@ -326,10 +364,21 @@ void CommandList::clearColor(uint32_t attachmentIndex, plume::RenderColor color,
     if (!beginRenderPass(true, color)) rejectUnsupported();
 }
 
-void CommandList::clearDepthStencil(bool clearDepth, bool clearStencil, float,
-                                    uint32_t, const plume::RenderRect*,
-                                    uint32_t) {
-    if (clearDepth || clearStencil) rejectUnsupported();
+void CommandList::clearDepthStencil(bool clearDepth, bool clearStencil, float depth,
+                                    uint32_t, const plume::RenderRect* clearRects,
+                                    uint32_t clearRectsCount) {
+    if (clearStencil || clearRects || clearRectsCount != 0) {
+        rejectUnsupported();
+        return;
+    }
+    if (!clearDepth) return;
+    if (renderPass_ || !framebuffer_ || !framebuffer_->hasDepth() ||
+        framebuffer_->depthReadOnly() || depth < 0.0f || depth > 1.0f) {
+        rejectUnsupported();
+        return;
+    }
+    pendingDepthClear_ = true;
+    pendingDepthClearValue_ = depth;
 }
 
 void CommandList::copyBufferRegion(plume::RenderBufferReference dstRef,
