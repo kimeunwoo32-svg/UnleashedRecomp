@@ -62,7 +62,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
 +elseif(APPLE)
      list(APPEND PLUME_SOURCES
          plume_metal.cpp
-@@ -67,5 +94,10 @@
+@@ -67,5 +92,10 @@
  
  # Create target
  add_library(plume STATIC ${PLUME_SOURCES})
