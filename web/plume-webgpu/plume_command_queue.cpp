@@ -347,9 +347,209 @@ void CommandList::copyBufferRegion(plume::RenderBufferReference dstRef,
         encoder_, src->handle(), srcRef.offset, dst->handle(), dstRef.offset, size);
 }
 
-void CommandList::copyTextureRegion(const plume::RenderTextureCopyLocation&,
-                                    const plume::RenderTextureCopyLocation&,
-                                    uint32_t, uint32_t, uint32_t, const plume::RenderBox*) { rejectUnsupported(); }
+void CommandList::copyTextureRegion(
+    const plume::RenderTextureCopyLocation& dstLocation,
+    const plume::RenderTextureCopyLocation& srcLocation,
+    uint32_t dstX, uint32_t dstY, uint32_t dstZ,
+    const plume::RenderBox* srcBox) {
+    if (!recording_ || !encoder_) {
+        rejectUnsupported();
+        return;
+    }
+
+    const auto* dstTexture = dstLocation.type == plume::RenderTextureCopyType::SUBRESOURCE
+        ? dynamic_cast<const Texture*>(dstLocation.texture) : nullptr;
+    const auto* srcTexture = srcLocation.type == plume::RenderTextureCopyType::SUBRESOURCE
+        ? dynamic_cast<const Texture*>(srcLocation.texture) : nullptr;
+    const auto* dstBuffer = dstLocation.type == plume::RenderTextureCopyType::PLACED_FOOTPRINT
+        ? dynamic_cast<const Buffer*>(dstLocation.buffer) : nullptr;
+    const auto* srcBuffer = srcLocation.type == plume::RenderTextureCopyType::PLACED_FOOTPRINT
+        ? dynamic_cast<const Buffer*>(srcLocation.buffer) : nullptr;
+
+    auto mipExtent = [](const Texture* texture, uint32_t mip,
+                        uint32_t& width, uint32_t& height) {
+        if (!texture || mip >= texture->mipLevels()) return false;
+        width = std::max(1u, texture->width() >> mip);
+        height = std::max(1u, texture->height() >> mip);
+        return true;
+    };
+
+    uint32_t copyWidth = 0;
+    uint32_t copyHeight = 0;
+    uint32_t copyDepth = 1;
+    WGPUOrigin3D sourceOrigin{};
+    WGPUOrigin3D destinationOrigin{dstX, dstY, dstZ};
+
+    if (srcTexture) {
+        uint32_t sourceWidth = 0, sourceHeight = 0;
+        if (!mipExtent(srcTexture, srcLocation.subresource.mipLevel,
+                       sourceWidth, sourceHeight) ||
+            srcLocation.subresource.arrayIndex >= srcTexture->arraySize()) {
+            rejectUnsupported();
+            return;
+        }
+        sourceOrigin.z = srcLocation.subresource.arrayIndex;
+        if (srcBox) {
+            if (srcBox->left < 0 || srcBox->top < 0 || srcBox->front < 0 ||
+                srcBox->right <= srcBox->left || srcBox->bottom <= srcBox->top ||
+                srcBox->back <= srcBox->front ||
+                static_cast<uint32_t>(srcBox->right) > sourceWidth ||
+                static_cast<uint32_t>(srcBox->bottom) > sourceHeight ||
+                srcBox->back > 1) {
+                rejectUnsupported();
+                return;
+            }
+            sourceOrigin.x = static_cast<uint32_t>(srcBox->left);
+            sourceOrigin.y = static_cast<uint32_t>(srcBox->top);
+            sourceOrigin.z += static_cast<uint32_t>(srcBox->front);
+            copyWidth = static_cast<uint32_t>(srcBox->right - srcBox->left);
+            copyHeight = static_cast<uint32_t>(srcBox->bottom - srcBox->top);
+            copyDepth = static_cast<uint32_t>(srcBox->back - srcBox->front);
+        } else {
+            copyWidth = sourceWidth;
+            copyHeight = sourceHeight;
+        }
+    } else if (srcBuffer) {
+        const auto& footprint = srcLocation.placedFootprint;
+        const uint32_t pixelSize = plume::RenderFormatSize(footprint.format);
+        if (srcBox || pixelSize == 0 || footprint.width == 0 ||
+            footprint.height == 0 || footprint.depth != 1 ||
+            footprint.rowWidth < footprint.width ||
+            footprint.offset % 256 != 0 ||
+            uint64_t(footprint.rowWidth) * pixelSize > UINT32_MAX) {
+            rejectUnsupported();
+            return;
+        }
+        copyWidth = footprint.width;
+        copyHeight = footprint.height;
+        copyDepth = footprint.depth;
+    } else {
+        rejectUnsupported();
+        return;
+    }
+
+    if (copyWidth == 0 || copyHeight == 0 || copyDepth != 1) {
+        rejectUnsupported();
+        return;
+    }
+
+    WGPUExtent3D copySize{};
+    copySize.width = copyWidth;
+    copySize.height = copyHeight;
+    copySize.depthOrArrayLayers = copyDepth;
+
+    endRenderPass();
+
+    if (dstTexture && srcTexture) {
+        uint32_t destinationWidth = 0, destinationHeight = 0;
+        if (!mipExtent(dstTexture, dstLocation.subresource.mipLevel,
+                       destinationWidth, destinationHeight) ||
+            dstLocation.subresource.arrayIndex >= dstTexture->arraySize() ||
+            dstX > destinationWidth || copyWidth > destinationWidth - dstX ||
+            dstY > destinationHeight || copyHeight > destinationHeight - dstY ||
+            dstZ != 0 || dstTexture->format() != srcTexture->format()) {
+            rejectUnsupported();
+            return;
+        }
+
+        WGPUImageCopyTexture source{};
+        source.texture = srcTexture->handle();
+        source.mipLevel = srcLocation.subresource.mipLevel;
+        source.origin = sourceOrigin;
+        source.aspect = WGPUTextureAspect_All;
+
+        WGPUImageCopyTexture destination{};
+        destination.texture = dstTexture->handle();
+        destination.mipLevel = dstLocation.subresource.mipLevel;
+        destination.origin = destinationOrigin;
+        destination.origin.z += dstLocation.subresource.arrayIndex;
+        destination.aspect = WGPUTextureAspect_All;
+
+        wgpuCommandEncoderCopyTextureToTexture(
+            encoder_, &source, &destination, &copySize);
+        return;
+    }
+
+    if (dstTexture && srcBuffer) {
+        const auto& footprint = srcLocation.placedFootprint;
+        uint32_t destinationWidth = 0, destinationHeight = 0;
+        const uint32_t pixelSize = plume::RenderFormatSize(footprint.format);
+        const uint64_t bytesPerRow = uint64_t(footprint.rowWidth) * pixelSize;
+        const uint64_t requiredSize = footprint.offset +
+            bytesPerRow * footprint.height * footprint.depth;
+        if (!mipExtent(dstTexture, dstLocation.subresource.mipLevel,
+                       destinationWidth, destinationHeight) ||
+            dstLocation.subresource.arrayIndex >= dstTexture->arraySize() ||
+            dstTexture->format() != footprint.format ||
+            dstX > destinationWidth || copyWidth > destinationWidth - dstX ||
+            dstY > destinationHeight || copyHeight > destinationHeight - dstY ||
+            dstZ != 0 || requiredSize > srcBuffer->size() ||
+            bytesPerRow > UINT32_MAX ||
+            (copyHeight > 1 && (bytesPerRow % 256) != 0)) {
+            rejectUnsupported();
+            return;
+        }
+
+        WGPUImageCopyBuffer source{};
+        source.buffer = srcBuffer->handle();
+        source.layout.offset = footprint.offset;
+        source.layout.bytesPerRow = static_cast<uint32_t>(bytesPerRow);
+        source.layout.rowsPerImage = footprint.height;
+
+        WGPUImageCopyTexture destination{};
+        destination.texture = dstTexture->handle();
+        destination.mipLevel = dstLocation.subresource.mipLevel;
+        destination.origin = destinationOrigin;
+        destination.origin.z += dstLocation.subresource.arrayIndex;
+        destination.aspect = WGPUTextureAspect_All;
+
+        wgpuCommandEncoderCopyBufferToTexture(
+            encoder_, &source, &destination, &copySize);
+        return;
+    }
+
+    if (dstBuffer && srcTexture) {
+        const auto& footprint = dstLocation.placedFootprint;
+        uint32_t sourceWidth = 0, sourceHeight = 0;
+        const uint32_t pixelSize = plume::RenderFormatSize(footprint.format);
+        const uint64_t bytesPerRow = uint64_t(footprint.rowWidth) * pixelSize;
+        const uint64_t requiredSize = footprint.offset +
+            bytesPerRow * footprint.height * footprint.depth;
+        if (!mipExtent(srcTexture, srcLocation.subresource.mipLevel,
+                       sourceWidth, sourceHeight) ||
+            srcLocation.subresource.arrayIndex >= srcTexture->arraySize() ||
+            srcTexture->format() != footprint.format ||
+            footprint.width < copyWidth || footprint.height < copyHeight ||
+            footprint.depth != 1 || footprint.rowWidth < copyWidth ||
+            footprint.offset % 256 != 0 || requiredSize > dstBuffer->size() ||
+            bytesPerRow > UINT32_MAX ||
+            (copyHeight > 1 && (bytesPerRow % 256) != 0) ||
+            sourceOrigin.x > sourceWidth || copyWidth > sourceWidth - sourceOrigin.x ||
+            sourceOrigin.y > sourceHeight || copyHeight > sourceHeight - sourceOrigin.y ||
+            sourceOrigin.z != srcLocation.subresource.arrayIndex) {
+            rejectUnsupported();
+            return;
+        }
+
+        WGPUImageCopyTexture source{};
+        source.texture = srcTexture->handle();
+        source.mipLevel = srcLocation.subresource.mipLevel;
+        source.origin = sourceOrigin;
+        source.aspect = WGPUTextureAspect_All;
+
+        WGPUImageCopyBuffer destination{};
+        destination.buffer = dstBuffer->handle();
+        destination.layout.offset = footprint.offset;
+        destination.layout.bytesPerRow = static_cast<uint32_t>(bytesPerRow);
+        destination.layout.rowsPerImage = footprint.height;
+
+        wgpuCommandEncoderCopyTextureToBuffer(
+            encoder_, &source, &destination, &copySize);
+        return;
+    }
+
+    rejectUnsupported();
+}
 
 void CommandList::copyBuffer(const plume::RenderBuffer* dst, const plume::RenderBuffer* src) {
     const auto* dstBuffer = dynamic_cast<const Buffer*>(dst);
@@ -362,7 +562,29 @@ void CommandList::copyBuffer(const plume::RenderBuffer* dst, const plume::Render
                      plume::RenderBufferReference(srcBuffer), dstBuffer->size());
 }
 
-void CommandList::copyTexture(const plume::RenderTexture*, const plume::RenderTexture*) { rejectUnsupported(); }
+void CommandList::copyTexture(const plume::RenderTexture* dst,
+                              const plume::RenderTexture* src) {
+    const auto* destination = dynamic_cast<const Texture*>(dst);
+    const auto* source = dynamic_cast<const Texture*>(src);
+    if (!destination || !source ||
+        destination->width() != source->width() ||
+        destination->height() != source->height() ||
+        destination->format() != source->format() ||
+        destination->arraySize() != source->arraySize() ||
+        destination->mipLevels() != source->mipLevels()) {
+        rejectUnsupported();
+        return;
+    }
+    for (uint32_t layer = 0; layer < source->arraySize(); ++layer) {
+        for (uint32_t mip = 0; mip < source->mipLevels(); ++mip) {
+            const auto dstLocation =
+                plume::RenderTextureCopyLocation::Subresource(destination, mip, layer);
+            const auto srcLocation =
+                plume::RenderTextureCopyLocation::Subresource(source, mip, layer);
+            copyTextureRegion(dstLocation, srcLocation);
+        }
+    }
+}
 void CommandList::resolveTexture(const plume::RenderTexture*, const plume::RenderTexture*) { rejectUnsupported(); }
 void CommandList::resolveTextureRegion(const plume::RenderTexture*, uint32_t, uint32_t,
                                        const plume::RenderTexture*, const plume::RenderRect*,
