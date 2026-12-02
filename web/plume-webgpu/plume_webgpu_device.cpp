@@ -3,6 +3,7 @@
 #include "plume_swapchain.h"
 #include "plume_pipeline.h"
 #include "plume_shader.h"
+#include "plume_texture.h"
 
 #include <utility>
 
@@ -32,8 +33,8 @@ public:
         return Buffer::create(device_, queue_, desc);
     }
     std::unique_ptr<plume::RenderTexture> createTexture(
-        const plume::RenderTextureDesc&) override {
-        return nullptr;
+        const plume::RenderTextureDesc& desc) override {
+        return Texture::create(device_, desc);
     }
 private:
     WGPUDevice device_ = nullptr; // Borrowed from the browser host.
@@ -68,7 +69,9 @@ std::unique_ptr<plume::RenderBuffer> Device::createBuffer(const plume::RenderBuf
     return Buffer::create(device_, queue_, desc);
 }
 
-std::unique_ptr<plume::RenderTexture> Device::createTexture(const plume::RenderTextureDesc&) { return nullptr; }
+std::unique_ptr<plume::RenderTexture> Device::createTexture(const plume::RenderTextureDesc& desc) {
+    return Texture::create(device_, desc);
+}
 std::unique_ptr<plume::RenderAccelerationStructure> Device::createAccelerationStructure(const plume::RenderAccelerationStructureDesc&) { return nullptr; }
 std::unique_ptr<plume::RenderPool> Device::createPool(const plume::RenderPoolDesc&) {
     if (!device_ || !queue_) return nullptr;
