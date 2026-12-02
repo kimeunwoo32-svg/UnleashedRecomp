@@ -67,26 +67,62 @@ WGPUTextureView SurfaceTexture::createRenderAttachmentView() const {
     return texture_ ? wgpuTextureCreateView(texture_, nullptr) : nullptr;
 }
 
-Framebuffer::Framebuffer(const SurfaceTexture& texture) : texture_(&texture) {}
+Framebuffer::Framebuffer(const plume::RenderTexture* colorTexture,
+                           const plume::RenderTexture* depthTexture,
+                           bool depthReadOnly, uint32_t width, uint32_t height)
+    : colorTexture_(colorTexture), depthTexture_(depthTexture),
+      depthReadOnly_(depthReadOnly), width_(width), height_(height) {}
 
 WGPUTextureView Framebuffer::createColorView() const {
-    return texture_ ? texture_->createRenderAttachmentView() : nullptr;
+    if (const auto* surface = dynamic_cast<const SurfaceTexture*>(colorTexture_)) {
+        return surface->createRenderAttachmentView();
+    }
+    if (const auto* texture = dynamic_cast<const Texture*>(colorTexture_)) {
+        return texture->isRenderTarget() ? texture->createDefaultView() : nullptr;
+    }
+    return nullptr;
+}
+
+WGPUTextureView Framebuffer::createDepthView() const {
+    const auto* texture = dynamic_cast<const Texture*>(depthTexture_);
+    return texture && texture->isDepthTarget() ? texture->createDefaultView() : nullptr;
 }
 
 std::unique_ptr<plume::RenderFramebuffer> createFramebuffer(
     const plume::RenderFramebufferDesc& desc) {
     if (!desc.colorAttachments || desc.colorAttachmentsCount != 1 ||
-        desc.colorAttachmentViews || desc.depthAttachment ||
-        desc.depthAttachmentView || desc.depthAttachmentReadOnly) {
+        desc.colorAttachmentViews || desc.depthAttachmentView ||
+        (desc.depthAttachmentReadOnly && !desc.depthAttachment)) {
         return nullptr;
     }
-    const auto* surfaceTexture =
-        dynamic_cast<const SurfaceTexture*>(desc.colorAttachments[0]);
-    if (!surfaceTexture || surfaceTexture->width() == 0 ||
-        surfaceTexture->height() == 0) {
+
+    const auto* colorTexture = desc.colorAttachments[0];
+    uint32_t width = 0;
+    uint32_t height = 0;
+    if (const auto* surface = dynamic_cast<const SurfaceTexture*>(colorTexture)) {
+        width = surface->width();
+        height = surface->height();
+        if (desc.depthAttachment) return nullptr;
+    } else if (const auto* texture = dynamic_cast<const Texture*>(colorTexture)) {
+        if (!texture->isRenderTarget()) return nullptr;
+        width = texture->width();
+        height = texture->height();
+    } else {
         return nullptr;
     }
-    return std::make_unique<Framebuffer>(*surfaceTexture);
+    if (width == 0 || height == 0) return nullptr;
+
+    if (desc.depthAttachment) {
+        const auto* depth = dynamic_cast<const Texture*>(desc.depthAttachment);
+        if (!depth || !depth->isDepthTarget() ||
+            depth->width() != width || depth->height() != height) {
+            return nullptr;
+        }
+    }
+
+    return std::make_unique<Framebuffer>(
+        colorTexture, desc.depthAttachment, desc.depthAttachmentReadOnly,
+        width, height);
 }
 
 SwapChain::SwapChain(WGPUInstance instance, WGPUDevice device,
