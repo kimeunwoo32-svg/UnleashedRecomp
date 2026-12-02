@@ -40,6 +40,7 @@ jobs:
           cp web/plume-webgpu/plume_shader.* /tmp/plume/
           cp web/plume-webgpu/plume_pipeline.* /tmp/plume/
           cp web/plume-webgpu/plume_texture.* /tmp/plume/
+          cp web/plume-webgpu/plume_bindings.* /tmp/plume/
           git -C /tmp/plume apply --check "$GITHUB_WORKSPACE/web/plume-webgpu/patches/0001-emscripten-render-window.patch"
           git -C /tmp/plume apply "$GITHUB_WORKSPACE/web/plume-webgpu/patches/0001-emscripten-render-window.patch"
           git -C /tmp/plume apply --check "$GITHUB_WORKSPACE/web/plume-webgpu/patches/0002-emscripten-cmake-backend.patch"
