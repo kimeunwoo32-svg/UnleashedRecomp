@@ -587,7 +587,7 @@ void CommandList::copyTexture(const plume::RenderTexture* dst,
                 plume::RenderTextureCopyLocation::Subresource(destination, mip, layer);
             const auto srcLocation =
                 plume::RenderTextureCopyLocation::Subresource(source, mip, layer);
-            copyTextureRegion(dstLocation, srcLocation);
+            copyTextureRegion(dstLocation, srcLocation, 0, 0, 0, nullptr);
         }
     }
 }
