@@ -52,6 +52,7 @@ public:
         uint32_t binding = 0;
         Kind kind = Kind::Buffer;
         WGPUBufferBindingType bufferType = WGPUBufferBindingType_Undefined;
+        WGPUSamplerBindingType samplerType = WGPUSamplerBindingType_Undefined;
         WGPUBindGroupEntry entry{};
         bool assigned = false;
     };
