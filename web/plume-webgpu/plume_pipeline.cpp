@@ -1,6 +1,7 @@
 #include "plume_pipeline.h"
 #include "plume_shader.h"
 #include "plume_format_mapping.h"
+#include "plume_bindings.h"
 
 #include <vector>
 
@@ -143,7 +144,8 @@ plume::RenderPipelineProgram GraphicsPipeline::getProgram(const std::string& nam
 std::unique_ptr<plume::RenderPipeline> createGraphicsPipeline(
     WGPUDevice device, const plume::RenderGraphicsPipelineDesc& desc) {
     if (!device || !desc.vertexShader || !desc.pixelShader ||
-        desc.geometryShader || desc.pipelineLayout ||
+        desc.geometryShader ||
+        (desc.pipelineLayout && !dynamic_cast<const PipelineLayout*>(desc.pipelineLayout)) ||
         desc.renderTargetCount != 1 || !desc.inputSlots || desc.inputSlotsCount == 0 ||
         !desc.inputElements || desc.inputElementsCount == 0 ||
         desc.stencilEnabled || desc.logicOpEnabled || desc.alphaToCoverageEnabled ||
@@ -280,6 +282,11 @@ std::unique_ptr<plume::RenderPipeline> createGraphicsPipeline(
     }
 
     WGPURenderPipelineDescriptor pipelineDesc{};
+    if (desc.pipelineLayout) {
+        const auto* layout = dynamic_cast<const PipelineLayout*>(desc.pipelineLayout);
+        if (!layout || !layout->handle()) return nullptr;
+        pipelineDesc.layout = layout->handle();
+    }
     pipelineDesc.vertex = vertexState;
     pipelineDesc.fragment = &fragmentState;
     pipelineDesc.primitive.topology = topology;
