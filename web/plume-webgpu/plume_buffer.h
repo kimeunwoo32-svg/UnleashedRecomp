@@ -32,8 +32,8 @@ public:
     uint64_t size() const { return desc_.size; }
     bool supportsVertexUsage() const { return (desc_.flags & plume::RenderBufferFlag::VERTEX) != 0; }
     bool supportsIndexUsage() const { return (desc_.flags & plume::RenderBufferFlag::INDEX) != 0; }
-    bool supportsCopySource() const { return (desc_.flags & plume::RenderBufferFlag::COPY_SOURCE) != 0; }
-    bool supportsCopyDestination() const { return (desc_.flags & plume::RenderBufferFlag::COPY_DEST) != 0; }
+    bool supportsCopySource() const { return buffer_ != nullptr; }
+    bool supportsCopyDestination() const { return buffer_ != nullptr; }
 
 private:
     Buffer(WGPUDevice device, WGPUQueue queue,
