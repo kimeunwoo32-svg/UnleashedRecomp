@@ -29,6 +29,8 @@ void CommandList::begin() {
     }
     invalid_ = false;
     vertexBuffers_.clear();
+    graphicsLayout_ = nullptr;
+    graphicsBindGroups_.clear();
     indexBuffer_ = nullptr;
     indexOffset_ = indexSize_ = 0;
     indexFormat_ = WGPUIndexFormat_Undefined;
@@ -168,6 +170,12 @@ void CommandList::applyRenderState() {
         wgpuRenderPassEncoderSetVertexBuffer(
             renderPass_, binding.slot, binding.buffer, binding.offset, binding.size);
     }
+    for (uint32_t i = 0; i < graphicsBindGroups_.size(); ++i) {
+        if (graphicsBindGroups_[i]) {
+            wgpuRenderPassEncoderSetBindGroup(
+                renderPass_, i, graphicsBindGroups_[i], 0, nullptr);
+        }
+    }
     if (hasIndexBuffer_ && indexBuffer_) {
         wgpuRenderPassEncoderSetIndexBuffer(
             renderPass_, indexBuffer_, indexFormat_, indexOffset_, indexSize_);
@@ -231,9 +239,41 @@ void CommandList::setPipeline(const plume::RenderPipeline* pipeline) {
 void CommandList::setComputePipelineLayout(const plume::RenderPipelineLayout*) { rejectUnsupported(); }
 void CommandList::setComputePushConstants(uint32_t, const void*, uint32_t, uint32_t) { rejectUnsupported(); }
 void CommandList::setComputeDescriptorSet(plume::RenderDescriptorSet*, uint32_t) { rejectUnsupported(); }
-void CommandList::setGraphicsPipelineLayout(const plume::RenderPipelineLayout*) { rejectUnsupported(); }
-void CommandList::setGraphicsPushConstants(uint32_t, const void*, uint32_t, uint32_t) { rejectUnsupported(); }
-void CommandList::setGraphicsDescriptorSet(plume::RenderDescriptorSet*, uint32_t) { rejectUnsupported(); }
+void CommandList::setGraphicsPipelineLayout(const plume::RenderPipelineLayout* layout) {
+    const auto* webLayout = dynamic_cast<const PipelineLayout*>(layout);
+    if (!webLayout || !webLayout->handle()) {
+        rejectUnsupported();
+        return;
+    }
+    graphicsLayout_ = webLayout;
+    if (graphicsBindGroups_.size() > graphicsLayout_->bindGroupCount()) {
+        rejectUnsupported();
+    }
+}
+
+void CommandList::setGraphicsPushConstants(uint32_t, const void*, uint32_t, uint32_t) {
+    // WebGPU core has no push-constant facility. This remains unsupported until
+    // shader translation can lower plume push constants to uniform bindings.
+    rejectUnsupported();
+}
+
+void CommandList::setGraphicsDescriptorSet(
+    plume::RenderDescriptorSet* descriptorSet, uint32_t setIndex) {
+    const auto* webSet = dynamic_cast<const DescriptorSet*>(descriptorSet);
+    if (!webSet || !webSet->handle() || setIndex >= 4 ||
+        (graphicsLayout_ && setIndex >= graphicsLayout_->bindGroupCount())) {
+        rejectUnsupported();
+        return;
+    }
+    if (graphicsBindGroups_.size() <= setIndex) {
+        graphicsBindGroups_.resize(setIndex + 1, nullptr);
+    }
+    graphicsBindGroups_[setIndex] = webSet->handle();
+    if (renderPass_) {
+        wgpuRenderPassEncoderSetBindGroup(
+            renderPass_, setIndex, webSet->handle(), 0, nullptr);
+    }
+}
 void CommandList::setGraphicsRootDescriptor(plume::RenderBufferReference, uint32_t) { rejectUnsupported(); }
 void CommandList::setRaytracingPipelineLayout(const plume::RenderPipelineLayout*) { rejectUnsupported(); }
 void CommandList::setRaytracingPushConstants(uint32_t, const void*, uint32_t, uint32_t) { rejectUnsupported(); }
