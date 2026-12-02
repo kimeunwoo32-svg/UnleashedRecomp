@@ -37,7 +37,7 @@ Both patches are staged only. They have not been applied to the plume gitlink. T
 
 ## Applying to a separate plume working copy
 
-Use a separate working copy checked out at the pinned commit. Copy these eighteen files from this directory into the plume source root:
+Use a separate working copy checked out at the pinned commit. Copy these twenty files from this directory into the plume source root:
 
 - plume_webgpu.h and plume_webgpu.cpp
 - plume_webgpu_device.h and plume_webgpu_device.cpp
@@ -48,6 +48,7 @@ Use a separate working copy checked out at the pinned commit. Copy these eightee
 - plume_shader.h and plume_shader.cpp
 - plume_pipeline.h and plume_pipeline.cpp
 - plume_texture.h and plume_texture.cpp
+- plume_bindings.h and plume_bindings.cpp
 
 Then apply the patches in order from the plume source root:
 
@@ -62,5 +63,5 @@ The CMake patch is only a source-selection scaffold. The new CI workflow is inte
 ## Verification status
 
 - The Emscripten 3.1.64 WebGPU C header was checked for the render-pass, buffer-binding, draw, pipeline, texture, view, and copy APIs used by this slice.
-- GitHub Actions has successfully compiled the texture allocation, sampler, transfer, offscreen framebuffer, and depth-pass code against the pinned plume revision. The latest pipeline-depth change is being rechecked by the same workflow.
+- GitHub Actions has successfully compiled the texture allocation, sampler, transfer, offscreen framebuffer, and depth-pass code against the pinned plume revision. The latest single-resource bind-group and pipeline-layout integration is being checked by the same workflow.
 - Compilation does not prove that a browser accepts SPIR-V shader modules; no browser runtime or game boot has been verified.
