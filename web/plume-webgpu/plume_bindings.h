@@ -48,6 +48,7 @@ private:
         uint32_t descriptorIndex = 0;
         uint32_t binding = 0;
         Kind kind = Kind::Buffer;
+        WGPUBufferBindingType bufferType = WGPUBufferBindingType_Undefined;
         WGPUBindGroupEntry entry{};
         bool assigned = false;
     };
