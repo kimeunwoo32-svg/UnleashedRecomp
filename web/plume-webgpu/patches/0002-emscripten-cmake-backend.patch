@@ -1,11 +1,13 @@
 From: UnleashedRecomp web-port experiment
-Subject: [PATCH 2/2] plume: isolate browser backend from native renderers and include WGSL shader wrapper
+Subject: [PATCH 2/2] plume: select the browser WebGPU backend
 
 Pinned base: renderbag/plume 11926860e878e68626ea99ec88562ce2b8badc4f
 
 Copy the companion source files from web/plume-webgpu/ into the pinned plume
-source directory before applying this patch. The current slice supports buffer and 2D texture allocation/copies, basic canvas
-surface acquisition/presentation, and a restricted WGSL/SPIR-V graphics path with one color target. Descriptor sets, game-specific shader layouts, and advanced GPU features remain unsupported.
+source directory before applying this patch. The browser slice includes a
+restricted render path, 2D texture allocation and copies, and canvas presentation.
+Bindless descriptor arrays, pipeline layouts, game-specific shader translation,
+and advanced GPU features remain unsupported.
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
 --- a/CMakeLists.txt
@@ -47,6 +49,8 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
 +        plume_shader.h
 +        plume_pipeline.cpp
 +        plume_pipeline.h
++        plume_texture.cpp
++        plume_texture.h
 +    )
 +else()
 +    set(PLUME_SOURCES
