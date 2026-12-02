@@ -106,6 +106,20 @@ bool mapBlendComponent(plume::RenderBlend source, plume::RenderBlend destination
         mapBlendOperation(operation, result.operation);
 }
 
+bool mapComparison(plume::RenderComparisonFunction source, WGPUCompareFunction& result) {
+    switch (source) {
+    case plume::RenderComparisonFunction::NEVER: result = WGPUCompareFunction_Never; return true;
+    case plume::RenderComparisonFunction::LESS: result = WGPUCompareFunction_Less; return true;
+    case plume::RenderComparisonFunction::EQUAL: result = WGPUCompareFunction_Equal; return true;
+    case plume::RenderComparisonFunction::LESS_EQUAL: result = WGPUCompareFunction_LessEqual; return true;
+    case plume::RenderComparisonFunction::GREATER: result = WGPUCompareFunction_Greater; return true;
+    case plume::RenderComparisonFunction::NOT_EQUAL: result = WGPUCompareFunction_NotEqual; return true;
+    case plume::RenderComparisonFunction::GREATER_EQUAL: result = WGPUCompareFunction_GreaterEqual; return true;
+    case plume::RenderComparisonFunction::ALWAYS: result = WGPUCompareFunction_Always; return true;
+    default: return false;
+    }
+}
+
 } // namespace
 
 GraphicsPipeline::GraphicsPipeline(WGPURenderPipeline pipeline) : pipeline_(pipeline) {}
@@ -132,8 +146,13 @@ std::unique_ptr<plume::RenderPipeline> createGraphicsPipeline(
         desc.geometryShader || desc.pipelineLayout ||
         desc.renderTargetCount != 1 || !desc.inputSlots || desc.inputSlotsCount == 0 ||
         !desc.inputElements || desc.inputElementsCount == 0 ||
-        desc.depthEnabled || desc.stencilEnabled || desc.depthTargetFormat != plume::RenderFormat::UNKNOWN ||
-        desc.logicOpEnabled || desc.alphaToCoverageEnabled ||
+        desc.stencilEnabled || desc.logicOpEnabled || desc.alphaToCoverageEnabled ||
+        desc.dynamicDepthBiasEnabled ||
+        (desc.depthEnabled && desc.depthTargetFormat != plume::RenderFormat::D32_FLOAT) ||
+        (!desc.depthEnabled && desc.depthWriteEnabled) ||
+        (desc.depthTargetFormat != plume::RenderFormat::UNKNOWN &&
+         desc.depthTargetFormat != plume::RenderFormat::D32_FLOAT) ||
+        (desc.depthEnabled && desc.depthTargetFormat == plume::RenderFormat::UNKNOWN) ||
         desc.multisampling.sampleLocationsEnabled || desc.specConstantsCount != 0 ||
         (desc.renderTargetBlend[0].renderTargetWriteMask & ~uint8_t(0x0F)) != 0 ||
         desc.multisampling.sampleCount != plume::RenderSampleCount::COUNT_1) {
@@ -231,6 +250,35 @@ std::unique_ptr<plume::RenderPipeline> createGraphicsPipeline(
     fragmentState.targetCount = 1;
     fragmentState.targets = &colorTarget;
 
+    WGPUDepthStencilState depthState{};
+    WGPUDepthStencilState* depthStatePtr = nullptr;
+    if (desc.depthTargetFormat != plume::RenderFormat::UNKNOWN) {
+        WGPUTextureFormat depthFormat = WGPUTextureFormat_Undefined;
+        if (!toWebGPUTextureFormat(desc.depthTargetFormat, depthFormat) ||
+            depthFormat != WGPUTextureFormat_Depth32Float) {
+            return nullptr;
+        }
+        depthState.format = depthFormat;
+        depthState.depthWriteEnabled = desc.depthEnabled && desc.depthWriteEnabled;
+        depthState.depthCompare = desc.depthEnabled
+            ? WGPUCompareFunction_Undefined : WGPUCompareFunction_Always;
+        if (desc.depthEnabled &&
+            !mapComparison(desc.depthFunction, depthState.depthCompare)) {
+            return nullptr;
+        }
+        depthState.stencilFront.compare = WGPUCompareFunction_Always;
+        depthState.stencilFront.failOp = WGPUStencilOperation_Keep;
+        depthState.stencilFront.depthFailOp = WGPUStencilOperation_Keep;
+        depthState.stencilFront.passOp = WGPUStencilOperation_Keep;
+        depthState.stencilBack = depthState.stencilFront;
+        depthState.stencilReadMask = desc.stencilReadMask;
+        depthState.stencilWriteMask = desc.stencilWriteMask;
+        depthState.depthBias = desc.depthBias;
+        depthState.depthBiasSlopeScale = desc.slopeScaledDepthBias;
+        depthState.depthBiasClamp = desc.depthBiasClamp;
+        depthStatePtr = &depthState;
+    }
+
     WGPURenderPipelineDescriptor pipelineDesc{};
     pipelineDesc.vertex = vertexState;
     pipelineDesc.fragment = &fragmentState;
@@ -239,6 +287,7 @@ std::unique_ptr<plume::RenderPipeline> createGraphicsPipeline(
     pipelineDesc.primitive.frontFace = WGPUFrontFace_CCW;
     pipelineDesc.multisample.count = 1;
     pipelineDesc.multisample.mask = 0xFFFFFFFFu;
+    pipelineDesc.depthStencil = depthStatePtr;
 
     WGPURenderPipeline pipeline = wgpuDeviceCreateRenderPipeline(device, &pipelineDesc);
     if (!pipeline) return nullptr;
