@@ -40,6 +40,7 @@ jobs:
       - name: Stage WebGPU adapter files
         run: |
           cp web/plume-webgpu/plume_webgpu.* /tmp/plume/
+          cp web/plume-webgpu/plume_browser_host.cpp /tmp/plume/
           cp web/plume-webgpu/plume_webgpu_device.* /tmp/plume/
           cp web/plume-webgpu/plume_command_queue.* /tmp/plume/
           cp web/plume-webgpu/plume_swapchain.* /tmp/plume/
