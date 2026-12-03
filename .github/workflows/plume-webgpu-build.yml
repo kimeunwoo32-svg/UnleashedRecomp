@@ -51,3 +51,11 @@ jobs:
 
       - name: Compile plume WebGPU library
         run: cmake --build /tmp/plume-build --parallel 2
+
+      - name: Link browser executable against the adapter
+        run: >-
+          em++ -std=c++20 -I/tmp/plume
+          web/plume-webgpu/link_smoke.cpp
+          /tmp/plume-build/libplume.a
+          -sUSE_WEBGPU=1 -sEXIT_RUNTIME=1
+          -o /tmp/plume-webgpu-link-smoke.html
