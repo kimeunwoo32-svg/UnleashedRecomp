@@ -54,6 +54,16 @@ jobs:
           git -C /tmp/plume apply "$GITHUB_WORKSPACE/web/plume-webgpu/patches/0001-emscripten-render-window.patch"
           git -C /tmp/plume apply --check "$GITHUB_WORKSPACE/web/plume-webgpu/patches/0002-emscripten-cmake-backend.patch"
           git -C /tmp/plume apply "$GITHUB_WORKSPACE/web/plume-webgpu/patches/0002-emscripten-cmake-backend.patch"
+          python3 - <<'PY'
+          from pathlib import Path
+          cmake_file = Path("/tmp/plume/CMakeLists.txt")
+          source = cmake_file.read_text()
+          target = "add_library(plume STATIC ${PLUME_SOURCES})"
+          addition = target + "\n\nif(EMSCRIPTEN)\n    target_link_libraries(plume PUBLIC \"${CMAKE_CURRENT_SOURCE_DIR}/libunleashed_spirv_to_wgsl.a\")\n    target_link_options(plume PUBLIC \"-sUSE_WEBGPU=1\")\nendif()"
+          if source.count(target) != 1:
+              raise SystemExit("Expected exactly one plume target declaration")
+          cmake_file.write_text(source.replace(target, addition))
+          PY
 
       - name: Configure plume WebGPU library
         run: emcmake cmake -S /tmp/plume -B /tmp/plume-build -DSDL_VULKAN_ENABLED=OFF -DPLUME_BUILD_EXAMPLES=OFF
