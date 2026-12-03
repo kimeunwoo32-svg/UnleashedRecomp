@@ -24,6 +24,14 @@ jobs:
         with:
           version: 3.1.64
 
+      - name: Set up Rust for the Emscripten target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-emscripten
+
+      - name: Build the SPIR-V to WGSL converter
+        run: cargo build --manifest-path web/plume-webgpu/spirv-to-wgsl/Cargo.toml --release --target wasm32-unknown-emscripten
+
       - name: Fetch pinned plume source
         run: |
           git clone https://github.com/renderbag/plume.git /tmp/plume
@@ -41,6 +49,7 @@ jobs:
           cp web/plume-webgpu/plume_pipeline.* /tmp/plume/
           cp web/plume-webgpu/plume_texture.* /tmp/plume/
           cp web/plume-webgpu/plume_bindings.* /tmp/plume/
+          cp web/plume-webgpu/spirv-to-wgsl/target/wasm32-unknown-emscripten/release/libunleashed_spirv_to_wgsl.a /tmp/plume/
           git -C /tmp/plume apply --check "$GITHUB_WORKSPACE/web/plume-webgpu/patches/0001-emscripten-render-window.patch"
           git -C /tmp/plume apply "$GITHUB_WORKSPACE/web/plume-webgpu/patches/0001-emscripten-render-window.patch"
           git -C /tmp/plume apply --check "$GITHUB_WORKSPACE/web/plume-webgpu/patches/0002-emscripten-cmake-backend.patch"
@@ -57,5 +66,6 @@ jobs:
           em++ -std=c++20 -I/tmp/plume
           web/plume-webgpu/link_smoke.cpp
           /tmp/plume-build/libplume.a
+          /tmp/plume/libunleashed_spirv_to_wgsl.a
           -sUSE_WEBGPU=1 -sEXIT_RUNTIME=1
           -o /tmp/plume-webgpu-link-smoke.html
