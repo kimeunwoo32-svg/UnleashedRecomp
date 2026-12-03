@@ -11,4 +11,9 @@ namespace plume_webgpu {
 std::unique_ptr<plume::RenderInterface> createInterface(
     WGPUInstance instance, WGPUDevice device, WGPUQueue queue);
 
+#if defined(__EMSCRIPTEN__)
+// Requests the browser adapter/device asynchronously and resumes through Asyncify.
+std::unique_ptr<plume::RenderInterface> createBrowserInterface();
+#endif
+
 } // namespace plume_webgpu
