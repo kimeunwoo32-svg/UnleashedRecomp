@@ -1,5 +1,9 @@
 #include "video.h"
 
+#ifdef __EMSCRIPTEN__
+#include <plume_webgpu.h>
+#endif
+
 #include "imgui/imgui_common.h"
 #include "imgui/imgui_snapshot.h"
 #include "imgui/imgui_font_builder.h"
@@ -116,6 +120,12 @@ namespace plume
         return CreateVulkanInterface();
 #endif
     }
+
+#ifdef __EMSCRIPTEN__
+    static std::unique_ptr<RenderInterface> CreateWebGPUInterfaceWrapper() {
+        return plume_webgpu::createBrowserInterface();
+    }
+#endif
 }
 
 #pragma pack(push, 1)
@@ -1679,7 +1689,9 @@ bool Video::CreateHostDevice(const char *sdlVideoDriver, bool graphicsApiRetry)
     using RenderInterfaceFunction = std::unique_ptr<RenderInterface>(void);
     std::vector<RenderInterfaceFunction *> interfaceFunctions;
 
-#ifdef UNLEASHED_RECOMP_D3D12
+#if defined(__EMSCRIPTEN__)
+    interfaceFunctions.push_back(CreateWebGPUInterfaceWrapper);
+#elif defined(UNLEASHED_RECOMP_D3D12)
     bool allowVulkanRedirection = true;
 
     if (graphicsApiRetry)
