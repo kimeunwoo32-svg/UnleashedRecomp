@@ -60,7 +60,7 @@ jobs:
           cmake_file = Path("/tmp/plume/CMakeLists.txt")
           source = cmake_file.read_text()
           target = "add_library(plume STATIC ${PLUME_SOURCES})"
-          addition = target + "\n\nif(EMSCRIPTEN)\n    target_link_libraries(plume PUBLIC \"${CMAKE_CURRENT_SOURCE_DIR}/libunleashed_spirv_to_wgsl.a\")\n    target_link_options(plume PUBLIC \"-sUSE_WEBGPU=1\" \"-sASYNCIFY=1\")\nendif()"
+          addition = target + "\n\nif(EMSCRIPTEN)\n    target_link_libraries(plume PUBLIC \"${CMAKE_CURRENT_SOURCE_DIR}/libunleashed_spirv_to_wgsl.a\")\n    target_link_options(plume PUBLIC \"-sUSE_WEBGPU=1\")\nendif()"
           if source.count(target) != 1:
               raise SystemExit("Expected exactly one plume target declaration")
           cmake_file.write_text(source.replace(target, addition))
@@ -78,5 +78,5 @@ jobs:
           web/plume-webgpu/link_smoke.cpp
           /tmp/plume-build/libplume.a
           /tmp/plume/libunleashed_spirv_to_wgsl.a
-          -sUSE_WEBGPU=1 -sASYNCIFY=1 -sEXIT_RUNTIME=1
+          -sUSE_WEBGPU=1 -sEXIT_RUNTIME=1
           -o /tmp/plume-webgpu-link-smoke.html
