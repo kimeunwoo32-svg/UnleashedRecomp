@@ -1,5 +1,4 @@
 use std::ffi::CString;
-use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::slice;
 
 fn convert_spirv(bytes: &[u8]) -> Option<CString> {
@@ -44,17 +43,13 @@ pub unsafe extern "C" fn unleashed_spv_to_wgsl(
         return std::ptr::null_mut();
     }
 
-    let result = catch_unwind(AssertUnwindSafe(|| {
-        let bytes = slice::from_raw_parts(input, input_len);
-        convert_spirv(bytes)
-    }));
-
-    match result {
-        Ok(Some(text)) => {
+    let bytes = slice::from_raw_parts(input, input_len);
+    match convert_spirv(bytes) {
+        Some(text) => {
             *output_len = text.as_bytes().len();
             text.into_raw()
         }
-        _ => std::ptr::null_mut(),
+        None => std::ptr::null_mut(),
     }
 }
 
