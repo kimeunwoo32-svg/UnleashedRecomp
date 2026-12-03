@@ -1906,7 +1906,11 @@ bool Video::CreateHostDevice(const char *sdlVideoDriver, bool graphicsApiRetry)
     descriptorSetBuilder.end(true, TEXTURE_DESCRIPTOR_SIZE);
     
     g_textureDescriptorSet = descriptorSetBuilder.create(g_device.get());
-    
+    if (!g_textureDescriptorSet) {
+        LOGN_ERROR("The selected renderer could not create the game's bindless texture descriptor set.");
+        return false;
+    }
+
     for (size_t i = 0; i < TEXTURE_DESCRIPTOR_NULL_COUNT; i++)
     {
         auto& texture = g_blankTextures[i];
