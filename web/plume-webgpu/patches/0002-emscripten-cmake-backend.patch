@@ -35,7 +35,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
 +    set(PLUME_SOURCES
 +        plume_webgpu.cpp
 +        plume_webgpu.h
-         plume_browser_host.cpp
++        plume_browser_host.cpp
 +        plume_webgpu_device.cpp
 +        plume_webgpu_device.h
 +        plume_command_queue.cpp
