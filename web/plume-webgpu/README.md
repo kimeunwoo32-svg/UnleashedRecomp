@@ -19,14 +19,14 @@ This directory contains a staged backend prototype and patches for the pinned pl
 - plume_swapchain.h/.cpp creates a canvas WGPUSurface and uses a stable plume texture wrapper whose native WGPU surface texture is refreshed on every acquire. Framebuffers create a fresh texture view for each render pass, then the surface image is presented and released.
 - plume_format_mapping.h/.cpp maps a conservative subset of plume texture formats to WebGPU formats; unsupported formats are rejected.
 - plume_pipeline.h/.cpp creates restricted graphics pipelines with one color target, common vertex formats, per-vertex input slots, common blend operations, optional supported descriptor layouts, and D32 depth testing/static bias. Stencil, dynamic depth bias, and unsupported state are rejected.
-- plume_shader.h/.cpp provides a WGSL factory for tests and a separate SPIR-V module factory. The SPIR-V factory compiles against Emscripten 3.1.64, but browser runtime acceptance is not verified.
+- plume_shader.h/.cpp provides a WGSL factory and translates game SPIR-V into WGSL through the bundled Naga 30.0.2 converter before creating a browser shader module. The conversion/link path is included in CI; compatibility of the game's complete shader set is not yet verified.
 - shaders/basic_vertex_color.wgsl is the minimal vertex-color shader source for the first pipeline test.
 
 ## Explicit limitations
 
 This is **not yet a playable browser port**. The supported descriptor slice is deliberately small: each descriptor range must have a count of one, there are at most four bind groups, and push constants/root descriptors/bindless arrays are unsupported. The plume game renderer requests large texture/sampler descriptor arrays and push constants, so its current pipelines cannot be initialized through this adapter.
 
-The adapter currently has no SPIR-V-to-WGSL translation step. Creating a SPIR-V shader module compiles in Emscripten, but ordinary browser WebGPU shader-module support for that payload has not been verified. WGSL is used only by the standalone shader/render tests; it does not replace the game's shader cache.
+A Naga SPIR-V-to-WGSL translation step is now wired into the browser shader factory. This only solves the shader-language boundary: SPIR-V modules that use unsupported shader features, descriptor arrays, push constants, or physical-storage-buffer pointers can still fail conversion or WebGPU validation. The actual `shader.ar` corpus has not yet been tested.
 
 Other unsupported features include compute/raytracing, storage textures, formatted buffer views, 3D textures, stencil, multisampling, texture resolve, and blocking GPU fence waits. Timestamp query results are placeholders. WebGPU's queue is asynchronous; the current fence/semaphore wrappers are logical ordering tokens, not completion fences.
 
@@ -63,10 +63,10 @@ git apply /path/to/0001-emscripten-render-window.patch
 git apply /path/to/0002-emscripten-cmake-backend.patch
 ```
 
-The CMake patch is only a source-selection scaffold. The CI workflow checks the clean patch application, Emscripten static-library build, and final HTML/WASM link. It does not launch a browser or verify game startup.
+The CMake patch is only a source-selection scaffold. The CI workflow builds the Rust/Naga converter for `wasm32-unknown-emscripten`, applies both plume patches, compiles the adapter, and links an HTML/WASM smoke executable against both libraries. It does not launch a browser or verify game startup.
 
 ## Verification status
 
-- The adapter previously compiled in GitHub Actions against pinned plume commit `11926860e878e68626ea99ec88562ce2b8badc4f` with Emscripten 3.1.64.
-- The workflow now also links a minimal HTML/WASM executable against the complete static adapter. This tests symbol and WebGPU-port linking, not browser execution.
-- Compilation/linking does not prove that a browser accepts the game's SPIR-V shaders; no browser runtime or game boot has been verified.
+- Naga 30.0.2 is compiled as a Rust static library for Emscripten and linked into the shader factory.
+- The workflow checks the converter, pinned plume adapter, and a final HTML/WASM link. This tests toolchain/link compatibility, not actual shader conversion or browser rendering.
+- The game renderer still requires bindless descriptor arrays, root-buffer-address access and push-constant behavior that this backend does not yet provide. No game boot has been verified.
