@@ -6,8 +6,8 @@ Pinned base: renderbag/plume 11926860e878e68626ea99ec88562ce2b8badc4f
 Copy the companion source files from web/plume-webgpu/ into the pinned plume
 source directory before applying this patch. The browser slice includes a
 restricted render path, 2D texture allocation and copies, and canvas presentation.
-Bindless descriptor arrays, pipeline layouts, game-specific shader translation,
-and advanced GPU features remain unsupported.
+Descriptor arrays, push constants, game-specific shader translation, and
+advanced GPU features remain unsupported.
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
 --- a/CMakeLists.txt
@@ -68,14 +68,13 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
 +elseif(APPLE)
      list(APPEND PLUME_SOURCES
          plume_metal.cpp
-@@ -67,5 +94,10 @@
+@@ -67,5 +94,9 @@
  
  # Create target
  add_library(plume STATIC ${PLUME_SOURCES})
 +
 +if(EMSCRIPTEN)
-+    target_compile_options(plume PUBLIC "-sUSE_WEBGPU=1")
-+    target_link_options(plume PUBLIC "-sUSE_WEBGPU=1")
+++    target_link_options(plume PUBLIC "-sUSE_WEBGPU=1")
 +endif()
  
  # Include directories
