@@ -10,6 +10,7 @@ This directory contains a staged backend prototype and patches for the pinned pl
 ## Implemented prototype pieces
 
 - plume_webgpu.h/.cpp exposes createInterface(WGPUInstance, WGPUDevice, WGPUQueue). These handles are borrowed; the browser host must keep them alive.
+- plume_browser_host.cpp requests an adapter compatible with the `#canvas` surface, asynchronously requests a device, and retains the instance/device/queue for the lifetime of the renderer. Its startup wait uses Emscripten Asyncify and is only compile-checked; browser startup has not been run.
 - plume_webgpu_device.h/.cpp provides a concrete RenderDevice adapter. createBuffer(), createPool(), and createCommandQueue() are connected.
 - plume_buffer.h/.cpp creates WebGPU buffers and supports UPLOAD through CPU staging plus queueWriteBuffer. Buffers carry WebGPU copy-source/copy-destination usage, with vertex/index/storage/uniform flags mapped conservatively.
 - plume_texture.h/.cpp creates single-sample 2D color/depth textures, cube-compatible 6-layer textures, and texture views for supported exact formats. Storage/UAV and 3D textures remain unsupported.
@@ -30,7 +31,7 @@ A Naga SPIR-V-to-WGSL translation step is now wired into the browser shader fact
 
 Other unsupported features include compute/raytracing, storage textures, formatted buffer views, 3D textures, stencil, multisampling, texture resolve, and blocking GPU fence waits. Timestamp query results are placeholders. WebGPU's queue is asynchronous; the current fence/semaphore wrappers are logical ordering tokens, not completion fences.
 
-The browser renderer is not connected to the game's `Video::CreateHostDevice()` startup path. The game still uses its native SDL/window initialization, and the browser build has not yet integrated the game's generated recompilation sources, private game data, audio, and input paths. No game boot or playable WebAssembly build has been verified.
+The browser renderer factory is now selected by `Video::CreateHostDevice()` under `__EMSCRIPTEN__`, and `GameWindow` now supplies the `#canvas` selector instead of a native window handle. The root CMake third-party setup stages this backend into the pinned plume submodule. This integration has not yet been built as the complete parent application. The browser build has not yet integrated the game's generated recompilation sources, private game data, audio, input, filesystem, and main-loop paths. No game boot or playable WebAssembly build has been verified.
 
 ## Staged CMake patches
 
@@ -68,5 +69,5 @@ The CMake patch is only a source-selection scaffold. The CI workflow builds the 
 ## Verification status
 
 - Naga 30.0.2 is compiled as a Rust static library for Emscripten and linked into the shader factory.
-- The workflow checks the converter, pinned plume adapter, and a final HTML/WASM link. This tests toolchain/link compatibility, not actual shader conversion or browser rendering.
+- The workflow checks the converter, compiles the pinned plume adapter (including the browser host translation unit), and links a minimal HTML/WASM adapter smoke executable. The smoke link intentionally omits Asyncify and does not pull the browser host startup object; it tests adapter toolchain/link compatibility, not async browser device startup, actual shader conversion, browser rendering, or game boot.
 - The game renderer still requires bindless descriptor arrays, root-buffer-address access and push-constant behavior that this backend does not yet provide. No game boot has been verified.
