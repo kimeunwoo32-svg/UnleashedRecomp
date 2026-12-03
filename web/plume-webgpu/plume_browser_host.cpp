@@ -60,7 +60,7 @@ std::unique_ptr<plume::RenderInterface> createBrowserInterface() {
     g_instance = wgpuCreateInstance(&instanceDesc);
     if (!g_instance) return nullptr;
 
-    WGPU surface = nullptr;
+    WGPUSurface surface = nullptr;
     WGPUSurfaceDescriptorFromCanvasHTMLSelector canvasDesc{};
     canvasDesc.chain.next = nullptr;
     canvasDesc.chain.sType = WGPUSType_SurfaceDescriptorFromCanvasHTMLSelector;
