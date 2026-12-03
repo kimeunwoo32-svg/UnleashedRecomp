@@ -23,7 +23,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
      enable_language(OBJC OBJCXX)
  endif()
  
-@@ -44,12 +46,39 @@
+@@ -44,12 +46,40 @@
  message(STATUS "Plume - Building examples: ${PLUME_BUILD_EXAMPLES}")
  
  # Basic source files that are always included
@@ -35,7 +35,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
 +    set(PLUME_SOURCES
 +        plume_webgpu.cpp
 +        plume_webgpu.h
-        plume_browser_host.cpp
+         plume_browser_host.cpp
 +        plume_webgpu_device.cpp
 +        plume_webgpu_device.h
 +        plume_command_queue.cpp
