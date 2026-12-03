@@ -5,6 +5,11 @@
 #include <vector>
 #include <utility>
 
+#if defined(__EMSCRIPTEN__)
+extern "C" char* unleashed_spv_to_wgsl(const uint8_t* input, size_t inputLen, size_t* outputLen);
+extern "C" void unleashed_spv_free_wgsl(char* value);
+#endif
+
 namespace plume_webgpu {
 
 Shader::Shader(WGPUShaderModule module, std::string entryPointName)
@@ -57,6 +62,30 @@ std::unique_ptr<plume::RenderShader> createSPIRVShader(
         return nullptr;
     }
 
+#if defined(__EMSCRIPTEN__)
+    // Browser WebGPU consumes WGSL source. Translate the game's cached SPIR-V
+    // before creating the WebGPU shader module instead of passing SPIR-V
+    // through Emscripten's legacy WebGPU bindings.
+    size_t wgslSize = 0;
+    char* wgslSource = unleashed_spv_to_wgsl(
+        static_cast<const uint8_t*>(code),
+        static_cast<size_t>(codeSize),
+        &wgslSize);
+    if (!wgslSource || wgslSize == 0) {
+        if (wgslSource) unleashed_spv_free_wgsl(wgslSource);
+        return nullptr;
+    }
+
+    WGPUShaderModuleWGSLDescriptor wgslDesc{};
+    wgslDesc.chain.sType = WGPUSType_ShaderModuleWGSLDescriptor;
+    wgslDesc.code = wgslSource;
+
+    WGPUShaderModuleDescriptor desc{};
+    desc.nextInChain = &wgslDesc.chain;
+    WGPUShaderModule module = wgpuDeviceCreateShaderModule(device, &desc);
+    unleashed_spv_free_wgsl(wgslSource);
+    if (!module) return nullptr;
+#else
     // Copy into aligned words because the native shader cache exposes opaque
     // byte buffers even though the WebGPU SPIR-V chain requires uint32_t words.
     std::vector<uint32_t> words(static_cast<size_t>(codeSize / sizeof(uint32_t)));
@@ -72,6 +101,7 @@ std::unique_ptr<plume::RenderShader> createSPIRVShader(
     WGPUShaderModule module = wgpuDeviceCreateShaderModule(device, &desc);
     if (!module) return nullptr;
 
+#endif
     return std::make_unique<Shader>(module, entryPointName);
 }
 
