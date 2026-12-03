@@ -60,13 +60,29 @@ std::unique_ptr<plume::RenderInterface> createBrowserInterface() {
     g_instance = wgpuCreateInstance(&instanceDesc);
     if (!g_instance) return nullptr;
 
+    WGPU surface = nullptr;
+    WGPUSurfaceDescriptorFromCanvasHTMLSelector canvasDesc{};
+    canvasDesc.chain.next = nullptr;
+    canvasDesc.chain.sType = WGPUSType_SurfaceDescriptorFromCanvasHTMLSelector;
+    canvasDesc.selector = "#canvas";
+    WGPUSurfaceDescriptor surfaceDesc{};
+    surfaceDesc.nextInChain = &canvasDesc.chain;
+    surface = wgpuInstanceCreateSurface(g_instance, &surfaceDesc);
+    if (!surface) {
+        wgpuInstanceRelease(g_instance);
+        g_instance = nullptr;
+        return nullptr;
+    }
+
     WGPURequestAdapterOptions adapterOptions{};
+    adapterOptions.compatibleSurface = surface;
     adapterOptions.powerPreference = WGPUPowerPreference_LowPower;
 
     AdapterRequest adapterRequest;
     wgpuInstanceRequestAdapter(g_instance, &adapterOptions,
                                onAdapterRequest, &adapterRequest);
     waitFor(adapterRequest);
+    wgpuSurfaceRelease(surface);
     if (!adapterRequest.adapter) {
         wgpuInstanceRelease(g_instance);
         g_instance = nullptr;
