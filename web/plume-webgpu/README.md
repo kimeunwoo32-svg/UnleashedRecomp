@@ -41,7 +41,7 @@ Both patches are staged only. They have not been applied to the plume gitlink. T
 
 ## Applying to a separate plume working copy
 
-Use a separate working copy checked out at the pinned commit. Copy these twenty-two files from this directory into the plume source root:
+Use a separate working copy checked out at the pinned commit. Copy these twenty files from this directory into the plume source root:
 
 - plume_webgpu.h and plume_webgpu.cpp
 - plume_webgpu_device.h and plume_webgpu_device.cpp
