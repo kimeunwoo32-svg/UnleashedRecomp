@@ -22,7 +22,7 @@ byId("runtime-message").textContent = webgpu
 async function runWebGpuTest() {
   const button = byId("gpu-test");
   const status = byId("gpu-status");
-  const canvas = byId("gpu-canvas");
+  const canvas = byId("canvas");
   button.disabled = true;
   status.textContent = "Requesting a WebGPU adapter…";
 
