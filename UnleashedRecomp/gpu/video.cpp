@@ -1969,6 +1969,10 @@ bool Video::CreateHostDevice(const char *sdlVideoDriver, bool graphicsApiRetry)
     descriptorSetBuilder.end(true, SAMPLER_DESCRIPTOR_SIZE);
     
     g_samplerDescriptorSet = descriptorSetBuilder.create(g_device.get());
+    if (!g_samplerDescriptorSet) {
+        LOGN_ERROR("The selected renderer could not create the game's bindless sampler descriptor set.");
+        return false;
+    }
     auto& [descriptorIndex, sampler] = g_samplerStates[XXH3_64bits(&g_samplerDescs[0], sizeof(RenderSamplerDesc))];
     descriptorIndex = 1;
     sampler = g_device->createSampler(g_samplerDescs[0]);
@@ -1990,6 +1994,10 @@ bool Video::CreateHostDevice(const char *sdlVideoDriver, bool graphicsApiRetry)
     pipelineLayoutBuilder.end();
     
     g_pipelineLayout = pipelineLayoutBuilder.create(g_device.get());
+    if (!g_pipelineLayout) {
+        LOGN_ERROR("The selected renderer could not create the game's pipeline layout (push constants or root descriptors may be unsupported).");
+        return false;
+    }
 
     g_copyShader = CREATE_SHADER(copy_vs);
     g_copyColorShader = CREATE_SHADER(copy_color_ps);
