@@ -74,6 +74,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
  add_library(plume STATIC ${PLUME_SOURCES})
 +
 +if(EMSCRIPTEN)
++    target_link_libraries(plume PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/libunleashed_spirv_to_wgsl.a")
 +    target_link_options(plume PUBLIC "-sUSE_WEBGPU=1")
 +endif()
  
