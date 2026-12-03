@@ -201,11 +201,16 @@ void GameWindow::Init(const char* sdlVideoDriver)
 
     SDL_SetWindowMinimumSize(s_pWindow, MIN_WIDTH, MIN_HEIGHT);
 
+#if !defined(__EMSCRIPTEN__)
     SDL_SysWMinfo info;
     SDL_VERSION(&info.version);
     SDL_GetWindowWMInfo(s_pWindow, &info);
+#endif
 
-#if defined(_WIN32)
+#if defined(__EMSCRIPTEN__)
+    s_renderWindow = {"#canvas", static_cast<uint32_t>(s_width),
+                      static_cast<uint32_t>(s_height)};
+#elif defined(_WIN32)
     s_renderWindow = info.info.win.window;
 
     if (Config::DisableDWMRoundedCorners)
