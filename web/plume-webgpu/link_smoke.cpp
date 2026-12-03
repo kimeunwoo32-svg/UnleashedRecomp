@@ -1,9 +1,11 @@
 #include "plume_webgpu.h"
+#include "plume_shader.h"
 
 int main() {
-    // Exercise the adapter factory symbol and ensure the full static backend
-    // can be linked into an Emscripten browser executable. A null host is
-    // intentionally rejected; browser runtime initialization is tested later.
+    // Pull the shader adapter object into the link so its Rust/Naga conversion
+    // dependency is checked by the final Emscripten link as well.
+    auto translated = plume_webgpu::createSPIRVShader(
+        nullptr, nullptr, 0, nullptr, plume::RenderShaderFormat::SPIRV);
     auto interface = plume_webgpu::createInterface(nullptr, nullptr, nullptr);
-    return interface ? 1 : 0;
+    return (translated || interface) ? 1 : 0;
 }
