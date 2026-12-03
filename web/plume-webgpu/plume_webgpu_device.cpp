@@ -114,10 +114,16 @@ Interface::Interface(WGPUInstance instance, WGPUDevice device, WGPUQueue queue)
 }
 
 std::unique_ptr<plume::RenderDevice> Interface::createDevice(const std::string& preferredDeviceName) {
-    if (!instance_ || !device_ || !queue_ ||
-        (!preferredDeviceName.empty() && preferredDeviceName != deviceNames_.front())) {
+    if (!instance_ || !device_ || !queue_) {
         return nullptr;
     }
+#if !defined(__EMSCRIPTEN__)
+    if (!preferredDeviceName.empty() && preferredDeviceName != deviceNames_.front()) {
+        return nullptr;
+    }
+#else
+    (void)preferredDeviceName;
+#endif
     return std::make_unique<Device>(instance_, device_, queue_);
 }
 
