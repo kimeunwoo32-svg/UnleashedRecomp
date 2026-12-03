@@ -4,10 +4,10 @@ Subject: [PATCH 2/2] plume: select the browser WebGPU backend
 Pinned base: renderbag/plume 11926860e878e68626ea99ec88562ce2b8badc4f
 
 Copy the companion source files from web/plume-webgpu/ into the pinned plume
-source directory before applying this patch. The browser slice includes a
-restricted render path, 2D texture allocation and copies, and canvas presentation.
-Descriptor arrays, push constants, game-specific shader translation, and
-advanced GPU features remain unsupported.
+source directory before applying this patch. The browser slice includes a restricted render path, 2D texture allocation and copies,
+canvas presentation, and limited single-resource bind groups/pipeline layouts.
+Descriptor arrays, push constants, game-specific shader translation, and advanced
+GPU features remain unsupported.
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
 --- a/CMakeLists.txt
